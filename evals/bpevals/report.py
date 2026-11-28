@@ -68,12 +68,15 @@ def _hunt_stats(ok: list[dict]) -> dict:
 def summarize(suite: str, records: list[dict]) -> dict:
     if suite == "judge":
         return _summarize_judge(records)
-    ok = [r for r in records if "grade" in r]
+    # A hunt cut short by an API error (the plan's limit) measured nothing: it is an error, not a run.
+    api = [r for r in records if str((r.get("agent") or {}).get("error", "")).startswith("API error")]
+    ok = [r for r in records if "grade" in r and r not in api]
     out = {
         "suite": suite,
         "runs": len(records),
         "runs_graded": len(ok),
-        "errors": [r.get("error") for r in records if r.get("error")],
+        "errors": [r.get("error") for r in records if r.get("error")]
+        + [f"run {r.get('run')}: {r['agent']['error']}" for r in api],
     }
     if not ok:
         return out
