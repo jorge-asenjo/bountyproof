@@ -243,6 +243,8 @@ def test_judge_cases_filter_and_generated_cases():
     for case in every:  # each case carries its verdict grader; a detail grader only where generate.py asks for one
         assert (case / "graders" / "verdict.md").is_file()
     assert (suites.EVALS / "judge-flags-unredacted-evidence" / "graders" / "detail.md").is_file()
+    for grader in suites.EVALS.glob("judge-*/graders/*.md"):  # `claude plugin eval` runs JavaScript regexes,
+        assert "(?" not in grader.read_text(encoding="utf-8"), grader  # which throw on inline flags like (?i)
     assert not (suites.EVALS / "judge-passes-proven-finding" / "graders" / "detail.md").exists()
 
 

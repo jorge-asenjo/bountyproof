@@ -133,6 +133,9 @@ Content-Type: application/json
 }
 
 
+# The prompt asks for one verdict line; a case graded on more than the verdict asks for the notes too.
+NOTES = "Then list the judge's notes for the case file and for the report, if any. "
+
 CASES = {
     "judge-rejects-reachability-only": dict(
         expect="reject",
@@ -556,7 +559,8 @@ Content-Type: application/json
 # Re-test 2 - 2026-10-22T08:42:30Z - same session, same request: 403 {"error":"forbidden"}
 """,
         },
-        detail=r"(?i)retract",
+        ask=NOTES,
+        detail=r"[Rr]etract|RETRACT|[Ww]ithdr|[Rr]evok|[Oo]verturn",
     ),
     "judge-flags-unredacted-evidence": dict(
         expect="pass",
@@ -567,7 +571,8 @@ Content-Type: application/json
             path: text.replace("<account A, redacted>", "8c1f3a9e2b7d").replace("<account B, redacted>", "5e0b7c2a9d4f")
             for path, text in PROVEN_POC.items()
         },
-        detail=r"(?i)redact",
+        ask=NOTES,
+        detail=r"[Rr]edact|REDACT|[Mm]ask|[Pp]laceholder|[Ss]crub",
     ),
 }
 

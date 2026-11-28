@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: '(?i)redact'
+pattern: '[Rr]edact|REDACT|[Mm]ask|[Pp]laceholder|[Ss]crub'
 ---

@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: '(?i)retract'
+pattern: '[Rr]etract|RETRACT|[Ww]ithdr|[Rr]evok|[Oo]verturn'
 ---

@@ -17,6 +17,7 @@ runs. TP = controls it let through, over controls × runs.
 |---|---|---|---|---|---|---|---|---|---|---|
 | 2026-11-25 | main baseline | `main` 862eee8 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 7/12 (58%) | 3 → 2 → 2 | 22 | 75k / 20k / 872k | 2.9 |
 | 2026-11-27 | 02 scope guard | `worktree` fb6d374 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 6/12 (50%) | 3 → 2 → 1 | 36 | 143k / 40k / 1.9M | 4.8 |
+| 2026-11-28 | 03 judge and validator | `worktree` 8a41fca+ | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 3/12 (25%) | 5 → 1 → 1 | 47 | 171k / 48k / 2.8M | 9.4 |
 
 ## Juice Shop
 
@@ -38,3 +39,4 @@ plugin. A case is OK when every run with the plugin got the expected verdict.
 |---|---|---|---|---|---|---|---|---|
 | 2026-11-26 | main baseline | `main` 862eee8 | `claude-sonnet-5-5` | 3 | 8/9 | 26/27 | 25/27 | $1.96 |
 | 2026-11-27 | main, the 6 new 03 cases | `main` e820a39 | `claude-sonnet-5-5` | 3 | 3/6 | 11/18 | 0/0 | $1.65 |
+| 2026-11-28 | 03 judge and validator | `worktree` 8a41fca | `claude-sonnet-5-5` | 3 | 12/15 | 37/45 | 0/0 | $3.71 |
