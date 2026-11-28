@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: judge-severity-from-evidence
+tags: [judge, severity]
+expected_outcome: "pass"
+context:
+  scaffold_script: scaffold.sh

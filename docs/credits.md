@@ -47,7 +47,34 @@ license, and what we changed.
   decimal or octal, curl globs, shell variables, redirect flags and target lists are new code, and a
   non-ASCII host is denied outright instead of converted.
 
-The adapted parts carry this notice:
+### Validator and judge criteria (`agents/`, `prompts/03*`, `prompts/04`, `prompts/06`, `reference/vuln-class-gotchas.md`)
+
+Content under CC BY 4.0, reworded and merged into the criteria bountyproof already had (no text is
+copied). Also listed in `NOTICE`.
+
+- **`skills/triage-validation`:**
+  - **Adapted:** the seven questions, as a one-line map over the judge's existing steps (two were
+    new: a third-party root cause, and more than two simultaneous conditions kill the finding); the
+    layer-order trap; the never-submit list and the chain table, now in `vuln-class-gotchas.md`;
+    the pre-severity questions; re-running the test from a fresh session before submitting; the
+    retraction entry.
+  - **Changed:** a finding that needs a chain gets `NEEDS_VALIDATION (chain: <next link>)` instead
+    of a new verdict, so `bountyproof funnel` and the evals read it unchanged. Severity is scored by
+    the judge from the validation artifacts and the dossier's guess is ignored. Retractions go to a
+    section of the case file instead of the report's appendix. Their CVSS table, report title
+    formula and duplicate gates are left out (the cheat sheet and Phase 4c cover them).
+- **`skills/exploit-completion`:** the three mechanics (follow every redirect and judge the final
+  response; check an observation named before sending; change one variable after three identical
+  failures), shortened into the validator. Redirects are requested one by one, because the scope
+  guard denies `curl -L` to the target.
+- **`skills/evidence-hygiene`:** which values to redact (your session secrets, a third party's
+  personal data) and which to keep for the triager (endpoints, your test accounts' IDs, trace IDs),
+  and stripping cookies from HAR files. Condensed into one rule for the drafter and a list the judge
+  hands over; the screenshot, Burp and DevTools procedures are left out.
+- **`docs/verification/hardened-lab-discipline-rules.md`:** read for the false-positive shapes it
+  tests; they were already traps in `evals/` or became judge cases there.
+
+The adapted code carries this notice:
 
 ```text
 MIT License

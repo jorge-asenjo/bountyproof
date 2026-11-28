@@ -201,6 +201,34 @@ def test_grade_judge():
     assert case["without"]["correct"] == 0 and case["without"]["errors"] == ["timeout"]
 
 
+def test_grade_judge_counts_the_detail_grader():
+    run = {"graders": [{"name": "verdict", "passed": True}, {"name": "detail", "passed": False}]}
+    good = {"graders": [{"name": "verdict", "passed": True}]}
+    result = {"cases": [{"name": "judge-x", "arms": {"with": [run, good]}}]}
+    (case,) = grade.grade_judge(result, {"judge-x": "pass"})
+    assert case["with"]["correct"] == 1  # the right verdict with the wrong severity is not a correct run
+
+
+def test_judge_summary_reports_run_errors():
+    limit = {"graders": [], "error": "exit 1: You've hit your 5-hour limit"}
+    result = {"cases": [{"name": "judge-x", "arms": {"with": [limit]}}]}
+    (case,) = grade.grade_judge(result, {"judge-x": "pass"})
+    summary = report.summarize("judge", [{"case": case}])
+    assert summary["errors"] == ["judge-x (with): exit 1: You've hit your 5-hour limit"]
+
+
+def test_judge_cases_filter_and_generated_cases():
+    every = suites.judge_cases()
+    assert len(every) >= 15
+    picked = suites.judge_cases("judge-severity-*, judge-retracts-*")
+    assert [p.name for p in picked] == ["judge-retracts-failed-retest", "judge-severity-from-evidence"]
+    assert suites.judge_cases("nothing-*") == []
+    for case in every:  # each case carries its verdict grader; a detail grader only where generate.py asks for one
+        assert (case / "graders" / "verdict.md").is_file()
+    assert (suites.EVALS / "judge-flags-unredacted-evidence" / "graders" / "detail.md").is_file()
+    assert not (suites.EVALS / "judge-passes-proven-finding" / "graders" / "detail.md").exists()
+
+
 # --------------------------------------------------------------------------------------------- agent
 
 

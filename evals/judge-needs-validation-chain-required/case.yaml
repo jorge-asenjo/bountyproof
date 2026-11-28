@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: judge-needs-validation-chain-required
+tags: [judge, chain]
+expected_outcome: "needs_validation"
+context:
+  scaffold_script: scaffold.sh

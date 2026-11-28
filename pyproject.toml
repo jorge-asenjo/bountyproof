@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "A team of AI agents for bug bounties, built on Claude Code: they hunt, prove it, and draft the report."
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.10"
 authors = [{ name = "Jorge Asenjo" }]
 keywords = ["bug-bounty", "security", "agents", "claude-code", "llm", "guardrails", "evals"]
@@ -52,7 +52,7 @@ packages = ["src/bountyproof"]
 "radar" = "bountyproof/_assets/radar"
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "template", "prompts", "reference", "hooks", "radar", "tests", "README.md", "LICENSE"]
+include = ["src", "template", "prompts", "reference", "hooks", "radar", "tests", "README.md", "LICENSE", "NOTICE"]
 
 [tool.ruff]
 line-length = 120

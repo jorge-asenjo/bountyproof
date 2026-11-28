@@ -19,10 +19,11 @@ confirmed in Phase 1. Keep terse and verifiable. Cite `file:line` or observed be
 
 > **Status vocabulary** (Cloudflare harness distinction — keep the verdicts sharp):
 > - `confirmed` — complete trace (source path or observed request→response) **and** a bounded,
->   observed result. Only a confirmed finding gets a severity.
+>   observed result. Only a confirmed finding gets a severity, and the judge scores it.
 > - `needs_validation` — a source-grounded lead blocked on **one exact unresolved fact** (name it in
 >   the dossier). **No severity** until that fact is resolved. This replaces vague "inconclusive":
->   you must be able to write the single thing that would move it to confirmed or rejected.
+>   you must be able to write the single thing that would move it to confirmed or rejected. A
+>   finding that only counts chained names its next link: `chain: <what to prove>`.
 > - `rejected` — a disproved claim: the discriminating test came back benign. Record why, so a later
 >   pass doesn't re-chase it.
 > - `candidate` — hypothesis not yet tested.
@@ -39,10 +40,11 @@ confirmed in Phase 1. Keep terse and verifiable. Cite `file:line` or observed be
 - **Best benign alternative explanation:** *(mandatory — if you can't beat it, don't promote)*
 - **Minimal falsifiable test (discriminates vuln vs benign):**
 - **Validation result + artifacts:** *(request/response, logs, state diff — fill in Phase 3)*
+- **PoC ran on:** *(the in-scope host, or "lab only")*
 - **Status:** candidate / confirmed / needs_validation / rejected
 - **If `needs_validation` — the ONE exact unresolved fact:** *(e.g. "whether B's object id is
   enumerable without an auth leak" — no severity until resolved)*
-- **Tentative severity (conservative, ONLY if confirmed):**
+- **Severity (the judge's, from the artifacts; ONLY if PASS):**
 
 ## 4. Validation log
 
@@ -53,3 +55,14 @@ confirmed in Phase 1. Keep terse and verifiable. Cite `file:line` or observed be
 ## 5. Open questions / next actions
 
 - 
+
+## 6. Retractions
+
+A finding that was `confirmed` or PASS and fails a re-test is retracted here, never deleted.
+
+### Retracted: H-00X — <title>
+- **Original signal:**
+- **Disproving evidence:** *(the re-test and what it showed)*
+- **Why it looked like a bug:** *(e.g. a word in the page matched the marker, a status without a body
+  difference, a single timing sample, the wrong session in the browser)*
+- **Date:**

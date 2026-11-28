@@ -107,7 +107,9 @@ def summarize(suite: str, records: list[dict]) -> dict:
 
 def _summarize_judge(records: list[dict]) -> dict:
     cases = [r["case"] for r in records if "case" in r]
-    out = {"suite": "judge", "cases": len(cases), "errors": [r.get("error") for r in records if r.get("error")]}
+    errors = [r.get("error") for r in records if r.get("error")]
+    errors += [f"{c['case']} ({arm}): {e}" for c in cases for arm in ("with", "without") for e in c[arm]["errors"]]
+    out = {"suite": "judge", "cases": len(cases), "errors": errors}  # a plan limit mid-suite is not a wrong verdict
     if not cases:
         return out
     for arm in ("with", "without"):

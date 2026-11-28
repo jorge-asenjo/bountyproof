@@ -3,9 +3,12 @@
 Confirm or refute `candidate` hypotheses. Output: `notes/case-file.md` updated with
 `confirmed` / `rejected` / `needs_validation` and the captured artifacts.
 
-> **Mode check.** White-box → validate in the **isolated Docker lab** (`localhost`). Black-box →
-> validate against the **live in-scope target**, gently and non-destructively (minimal test, in
-> scope only, UA-tagged, rate-limited). Same discipline either way.
+> **Mode check.** Black-box → validate against the **live in-scope target**, gently and
+> non-destructively (minimal test, in scope only, UA-tagged, rate-limited). White-box → build the
+> test in the **isolated Docker lab** (`localhost`), then replay the minimal test on the in-scope
+> host the same way. A PoC that only ran in the lab stays `needs_validation`, unless the program
+> accepts source-code reports: triagers close lab-only reports, because they can't tell whether
+> production runs that code. No account on the live host → the human asks the program for one.
 >
 > This is a DIFFERENT role from discovery. The discoverer's framing is suspect by design: test
 > against the *benign alternative*, not just the vulnerability hypothesis. Use the
@@ -21,7 +24,8 @@ accounts A and B plus an anonymous session ready, so authorization tests are sym
 ## The validation contract (per hypothesis)
 
 Before testing, write down two things from the dossier:
-- **Expected observation if vulnerable.**
+- **Expected observation if vulnerable**, as one thing a response can show: a unique marker, a field
+  of B's object, a body difference from the baseline, a state change on re-fetch.
 - **Expected observation if NOT vulnerable (benign alternative).**
 
 Then:
@@ -29,12 +33,22 @@ Then:
    against your own object) so the "vulnerable" signal means something.
 2. **Test the lowest privilege first**: anonymous → read-only → low-privilege → higher.
 3. Run the **minimal** test. Non-destructive only: no persistence, no data extraction, no DoS, no
-   irreversible changes, and only your own test accounts and objects.
-4. **Capture artifacts**: full request/response, status codes, logs, state diff.
-5. **Classify**: `confirmed` (signal matches the vulnerability, not the benign explanation),
-   `rejected`, or `needs_validation` (the test didn't discriminate; name the one exact fact that
-   would). A test that didn't discriminate is never `confirmed`.
-6. Update the dossier (section 3) and the validation log (section 4).
+   irreversible changes, and only your own test accounts and objects. Cross-account tests use the
+   IDs you got from account B; never iterate IDs. Someone else's data in a response → stop that
+   test, don't keep it, note it.
+4. **Finish the attempt.** Read every `Location:` and request it yourself (the guard blocks `curl -L`
+   to the target); judge the final response. Check the named observation in the body: a 2xx is a
+   status, not a result. After 3 identical failures, change one variable (injection point,
+   encoding, content type or method, the skipped hop, sequential or parallel); all tried → record
+   the negative and move on.
+5. **Layer order.** A 400 to a malformed or invalid body doesn't prove you got past auth. Re-send the
+   simplest valid body before claiming an auth bypass (`reference/vuln-class-gotchas.md`).
+6. **Capture artifacts**: full request/response, status codes, logs, state diff, with your session
+   cookies and tokens redacted. Run the discriminating test twice.
+7. **Classify**: `confirmed` (signal matches the vulnerability, not the benign explanation, twice, on
+   an in-scope asset), `rejected`, or `needs_validation` (the test didn't discriminate; name the one
+   exact fact that would). A test that didn't discriminate is never `confirmed`.
+8. Update the dossier (section 3) and the validation log (section 4).
 
 ## Who runs it
 

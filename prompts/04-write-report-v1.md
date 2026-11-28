@@ -15,6 +15,12 @@ Write a structured draft. Do NOT submit v1 directly. Use the form guide for your
 - The PoC must be replayable by a triager with zero context: exact requests (curl or raw HTTP),
   preconditions (accounts, roles, browser), expected vs actual result, and cleanup for stateful steps.
 - No boilerplate: no OWASP intro paragraphs, no generic "validate all input" remediation.
+- **Evidence hygiene.** Redact your session cookies, tokens, `Authorization` and CSRF values
+  (`<redacted>`), in the text, screenshots and any HAR (strip `Cookie`, `Set-Cookie`,
+  `Authorization`). A third party's personal data shouldn't exist (you only use your own test
+  accounts); if some got in, mask it and keep the field names. Leave what helps the triager:
+  endpoints, your test accounts' IDs and emails, trace or request IDs. Say once that values are
+  redacted and available on request. The judge's "Redact before the report" list is the minimum.
 - If `STRATEGY.md` says `AI: disclosure required`, add one short honest line on how AI assisted
   (e.g. "I used an AI assistant to help analyse traffic and draft this report; I reproduced every
   step manually.").

@@ -52,6 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="both",
         help="judge suite: with and without the plugin (default), or with it only (half the cost)",
     )
+    p.add_argument("--cases", default="judge-*", help="judge suite: comma-separated globs of the cases to run")
     p.add_argument("--label", default="", help="short note for the BASELINE.md row, e.g. 'main baseline'")
     p.add_argument("--keep", action="store_true", help="keep the temporary workspaces")
     p.add_argument("--no-baseline", action="store_true", help="don't add a row to evals/BASELINE.md")
@@ -107,6 +108,7 @@ def main(argv: list[str] | None = None) -> int:
             keep=args.keep,
             label=args.label,
             judge_arms=args.arms,
+            judge_cases=args.cases,
             plugin_info=info,
         )
         print(f"== {args.suite}: {args.runs} run(s), model {args.model}, plugin {info['ref']} {info['commit'][:7]}")

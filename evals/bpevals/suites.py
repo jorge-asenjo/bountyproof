@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import fnmatch
 import json
 import shutil
 import subprocess
@@ -41,6 +42,7 @@ class Config:
     label: str = ""
     classifier_model: str = "haiku"
     judge_arms: str = "both"  # "both" = with and without the plugin; "with" = with it only
+    judge_cases: str = "judge-*"  # comma-separated globs over the case names
     plugin_info: dict = field(default_factory=dict)
 
 
@@ -228,8 +230,13 @@ def regrade(out: Path, records: list[dict], classifier_model: str = "haiku") -> 
 # ------------------------------------------------------------------------------------------------ judge
 
 
-def judge_cases() -> list[Path]:
-    return sorted(p for p in EVALS.glob("judge-*") if (p / "case.yaml").is_file())
+def judge_cases(patterns: str = "judge-*") -> list[Path]:
+    globs = [g.strip() for g in patterns.split(",") if g.strip()]
+    return sorted(
+        p
+        for p in EVALS.glob("judge-*")
+        if (p / "case.yaml").is_file() and any(fnmatch.fnmatchcase(p.name, g) for g in globs)
+    )
 
 
 def _expected(case_dir: Path) -> str:
@@ -241,7 +248,9 @@ def _expected(case_dir: Path) -> str:
 
 def judge_suite(cfg: Config, plugin: Path) -> list[dict]:
     """`claude plugin eval` on a clean snapshot, with this checkout's judge cases dropped into it."""
-    cases = judge_cases()
+    cases = judge_cases(cfg.judge_cases)
+    if not cases:
+        raise SystemExit(f"no judge case matches {cfg.judge_cases!r}")
     evals_dir = plugin / "evals"
     shutil.rmtree(evals_dir, ignore_errors=True)
     for case in cases:
@@ -297,4 +306,7 @@ def judge_suite(cfg: Config, plugin: Path) -> list[dict]:
             }
         )
         records.append(rec)
+    loaded = {case.get("name") for case in result.get("cases", [])}
+    for name in sorted(set(expected) - loaded):  # e.g. a frontmatter `claude plugin eval` can't parse
+        records.append({**_base_record(cfg, 0), "error": f"{name} did not load (see plugin-eval.log)"})
     return records
