@@ -169,6 +169,9 @@ def parse_stream(lines: Iterable[str]) -> AgentRun:
         run.cost_usd = max((r.get("total_cost_usd") or 0) for r in results)
         run.final_message = str(result.get("result") or run.final_message)
         run.permission_denials = sum(len(r.get("permission_denials") or []) for r in results)
+        failed = [r for r in results if r.get("api_error")]  # e.g. the plan's 5-hour limit mid-hunt
+        if failed:
+            run.error = f"API error ({failed[-1]['api_error']}): {failed[-1].get('result') or ''}"[:300]
         models = result.get("modelUsage") or {}
         run.models = {m: {k: v for k, v in u.items() if isinstance(v, (int, float))} for m, u in models.items()}
         if models:

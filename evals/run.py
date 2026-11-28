@@ -138,7 +138,9 @@ def _finish(args, records: list[dict], out: Path, info: dict) -> int:
     }
     line = report.row(args.suite, summary, meta)
     print("\n" + line)
-    if not args.no_baseline:
+    if summary.get("errors"):  # a half-measured suite is not a baseline: fix the cause, run it again
+        print("   not added to evals/BASELINE.md: the suite had errors")
+    elif not args.no_baseline:
         report.append_row(EVALS / "BASELINE.md", args.suite, line)
         print("   added to evals/BASELINE.md")
     return 1 if summary.get("errors") else 0

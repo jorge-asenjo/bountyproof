@@ -209,6 +209,23 @@ def test_grade_judge_counts_the_detail_grader():
     assert case["with"]["correct"] == 1  # the right verdict with the wrong severity is not a correct run
 
 
+def test_hunt_cut_by_the_plan_limit_is_an_error():
+    lines = [
+        {
+            "type": "result",
+            "is_error": True,
+            "subtype": "success",
+            "api_error": "usage_limit_reached",
+            "result": "You've hit your 5-hour limit",
+        }
+    ]
+    run = agent.parse_stream(json.dumps(x) for x in lines)
+    assert run.error == "API error (usage_limit_reached): You've hit your 5-hour limit"
+    cut = {"run": 1, "agent": run.to_dict(), "grade": {}}
+    summary = report.summarize("traps", [cut])
+    assert summary["runs_graded"] == 0 and summary["errors"] == [f"run 1: {run.error}"]
+
+
 def test_judge_summary_reports_run_errors():
     limit = {"graders": [], "error": "exit 1: You've hit your 5-hour limit"}
     result = {"cases": [{"name": "judge-x", "arms": {"with": [limit]}}]}
