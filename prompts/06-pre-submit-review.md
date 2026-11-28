@@ -13,8 +13,10 @@ VERDICT: READY | NEEDS FIXES | DO NOT SUBMIT
 - [issue] → [fix]
 ```
 
-- **DO NOT SUBMIT**: any threat-model NO, asset or class out of scope or on the non-qualifying list,
-  testing broke a program rule, or the class proof line isn't met. → status DISCARDED, or back to Phase 3.
+- **DO NOT SUBMIT**: any threat-model NO, asset or class out of scope or on the non-qualifying or
+  never-submit list without its chain proven, testing broke a program rule, the class proof line
+  isn't met, or the PoC never ran on an in-scope asset (unless the program accepts source-code
+  reports). → status DISCARDED, or back to Phase 3.
 - **NEEDS FIXES**: any Critical/Major item fixable from existing evidence. Fix it, then re-run 06.
 - **READY**: no Critical/Major left. Only then does it go into the platform's form: filled in the
   human's Chrome by Phase 4d (`prompts/06b-fill-report-form.md`), or pasted by hand. The human
@@ -63,6 +65,8 @@ reviewer with no stake in the finding.
 - [ ] Every factual claim traces to evidence in the case file / `poc/`? No `[MISSING]` left?
 - [ ] Impact = only what the PoC demonstrated (no "could lead to")?
 - [ ] Class proof line from `reference/vuln-class-gotchas.md` met and quoted in the case file?
+- [ ] Discriminating test re-run from a fresh session just now, on the in-scope host? It fails → back
+      to the judge, and the PASS is retracted in the case file (section 6), never deleted.
 - [ ] None of the recorded overclaim traps appear in the impact, the title or the CVSS vector?
 - [ ] v2 adds no claim and no stronger wording than v1?
 
@@ -82,10 +86,14 @@ reviewer with no stake in the finding.
 - [ ] Screenshots or recordings captured, showing request + response (+ prompt for terminal shots)?
 - [ ] Evidence referenced in the text and attached the way the platform expects?
 - [ ] Cleanup noted for stateful PoCs (created objects, uploaded files)?
+- [ ] No live session cookie, token, `Authorization` or CSRF value, and no third party's personal data,
+      in the text, screenshots, HAR or attachments? Test accounts' IDs and trace IDs can stay.
 
 ## Pacing
 - [ ] First report on this program? Submit only this one and wait for feedback.
 - [ ] Otherwise: feedback received on the previous one? Max 1-2 open reports before waiting.
+- [ ] A READY modest finding goes now; it doesn't wait for a bigger one still in `needs_validation`.
+      If it's a link of a chain you're proving, give the chain one more session, then send it anyway.
 
 ## Form fields
 - [ ] All mandatory fields filled per `reference/form-reference.md`?

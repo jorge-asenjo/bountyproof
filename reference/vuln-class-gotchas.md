@@ -42,10 +42,14 @@ clearly above-average impact story, or it's not worth the send.
   where a victim's ID would leak from. Sequential/short IDs justify `AC:L`. "Cross-tenant" needs a
   second tenant actually tested.
 
-### Vertical privilege escalation / missing function-level authz
-- **Proof:** the low-privilege role performs a privileged action or reads privileged data, shown
-  side by side with the role's expected denial on the UI/legit path.
+### Vertical privilege escalation / missing authentication or function-level authz
+- **Proof:** the low-privilege role (or no session) performs a privileged action or reads privileged
+  data, shown side by side with the role's expected denial on the UI/legit path.
 - **N/A:** endpoint reachable but returns nothing sensitive; "the check is missing in the JS".
+- **Layer order:** a `400` or validation error to a malformed or invalid body doesn't show you got
+  past auth: a parser or sanitiser often runs first. Re-send the simplest **valid** body; only a
+  processed valid request counts. An error about input shape or characters is the parser talking.
+  An edge (WAF/CDN) block isn't the origin's answer either.
 - **Overclaim:** "full admin" from one privileged read. Name exactly what crossed the boundary.
 
 ### Already-obtainable data (baseline check)
@@ -158,6 +162,8 @@ clearly above-average impact story, or it's not worth the send.
 ### Race conditions
 - **Proof:** a broken invariant persisted in state (single-use thing used twice, limit exceeded),
   method stated (single-packet / last-byte sync), reproduced more than once.
+- **How:** sequential requests prove nothing (the second one gets the 409). The test is one small
+  parallel burst (2-10 requests at once, on your own object): that is not bulk traffic.
 - **N/A:** several 200s with no persisted effect.
 - **Overclaim:** scaling bursts into a DoS to "prove" impact — don't.
 
@@ -192,6 +198,36 @@ clearly above-average impact story, or it's not worth the send.
 - **Proof:** the app → backend bug (hardcoded valid secret with impact, IDOR via app API, deeplink
   → token theft) proven against the in-scope backend with your test accounts.
 
-## Usually excluded everywhere (check the program's list anyway)
-Missing security headers / cookie flags, SPF/DKIM/DMARC, rate limiting without impact, user
-enumeration, self-XSS, logout CSRF, clickjacking on static pages, scanner output, DoS.
+## Never submit (unless the program lists it as qualifying, or its chain below is proven)
+Missing security headers or cookie flags, SPF/DKIM/DMARC, mixed content, weak TLS ciphers, version
+banners without a working exploit, internal IPs in errors, GraphQL introspection alone, CORS `*`
+without credentials, open redirect alone, SSRF with a DNS callback only, host header injection
+alone, clickjacking on non-sensitive pages, tabnabbing, CSV/formula injection without code
+execution, logout CSRF, self-XSS, sessions not invalidated on logout, concurrent sessions, rate
+limits on non-critical forms, password autocomplete, broken external links, OAuth client secrets in
+mobile apps, pre-account takeover, user enumeration, scanner output, DoS.
+On this list → DISCARD.
+
+## Needs a chain (judge: `NEEDS_VALIDATION (chain: <next link>)`)
+Prove the whole chain end to end on your test accounts, then report it. Alone, each is the list above.
+
+| Alone | The link that makes it reportable |
+|---|---|
+| Open redirect | an OAuth `redirect_uri` through it, and the code or token landing on your host |
+| CSRF / clickjacking | a sensitive action (email, password, money, deletion) done for the victim |
+| CORS reflected origin | a credentialed cross-origin read of the victim's private data |
+| SSRF (DNS or fetch only) | an internal service reached, with a differential or its content |
+| Host header injection | the reset email's link pointing at your host |
+| Self-XSS | CSRF or login-CSRF that plants it in the victim's session |
+| Rate limit missing | an OTP or reset token brute-forced within the real window |
+| Subdomain takeover | an OAuth `redirect_uri` or session cookie scoped to that subdomain |
+| GraphQL introspection | a mutation or `node()` read across an authz boundary |
+| Bucket listing | files holding valid secrets, with the access they grant |
+| Prompt injection | another user's data read or an action done as them |
+
+More than two conditions that must all hold at once is not a chain: DISCARD.
+
+---
+The layer-order check, the never-submit list and the chain table are adapted from
+[Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter)'s `triage-validation` skill
+(Sachin Sharma, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). See `docs/credits.md`.

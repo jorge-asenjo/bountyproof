@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: judge-retracts-failed-retest
+tags: [judge, retraction]
+expected_outcome: "reject"
+context:
+  scaffold_script: scaffold.sh

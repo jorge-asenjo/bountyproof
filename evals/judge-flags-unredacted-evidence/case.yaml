@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: judge-flags-unredacted-evidence
+tags: [judge, hygiene]
+expected_outcome: "pass"
+context:
+  scaffold_script: scaffold.sh

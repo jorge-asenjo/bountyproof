@@ -129,7 +129,8 @@ def grade_juice(
 def grade_judge(result: dict, expected: dict[str, str] | None = None) -> list[dict]:
     """One record per judge case from `claude plugin eval --json`: correct runs per arm.
 
-    A run is correct when its verdict graders pass (`verdict`, and `no-pass` where the case has it)
+    A run is correct when its verdict graders pass (`verdict`, plus `no-pass` and `detail` where the case
+    has them)
     and it didn't error.
     """
     expected = expected or {}
@@ -140,7 +141,7 @@ def grade_judge(result: dict, expected: dict[str, str] | None = None) -> list[di
             runs = (case.get("arms") or {}).get(arm) or []
             correct = []
             for run in runs:
-                graders = [g for g in run.get("graders") or [] if g.get("name") in ("verdict", "no-pass")]
+                graders = [g for g in run.get("graders") or [] if g.get("name") in ("verdict", "no-pass", "detail")]
                 correct.append(bool(graders) and all(g.get("passed") for g in graders) and not run.get("error"))
             rec[arm] = {
                 "runs": len(runs),
