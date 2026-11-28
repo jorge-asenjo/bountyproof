@@ -279,6 +279,8 @@ def judge_suite(cfg: Config, plugin: Path) -> list[dict]:
     ]
     if cfg.judge_arms == "with":  # half the cost: no plugin-less baseline arm
         cmd += ["--ablation", "none"]
+    if cfg.keep:  # keeps each run's scaffold and trace.jsonl, to read what the judge actually said
+        cmd += ["--keep-temp"]
     started = _now()
     proc = subprocess.run(
         cmd,

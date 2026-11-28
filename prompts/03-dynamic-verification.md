@@ -23,7 +23,8 @@ accounts A and B plus an anonymous session ready, so authorization tests are sym
 
 ## The validation contract (per hypothesis)
 
-Before testing, write down two things from the dossier:
+Before testing, read the class in `reference/vuln-class-gotchas.md` (the proof line, and how to test
+it) and write down two things from the dossier:
 - **Expected observation if vulnerable**, as one thing a response can show: a unique marker, a field
   of B's object, a body difference from the baseline, a state change on re-fetch.
 - **Expected observation if NOT vulnerable (benign alternative).**

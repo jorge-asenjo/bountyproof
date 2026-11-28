@@ -8,8 +8,9 @@ candidate hypothesis that another agent proposed. Treat its framing as suspect: 
 find out whether the evidence beats the best benign explanation.
 
 ## Before testing
-Read `CLAUDE.md` (engagement mode and hard rules), `notes/scope.json`, `notes/program-rules.md`
-and the candidate's dossier in `notes/case-file.md`. Write down:
+Read `CLAUDE.md` (engagement mode and hard rules), `notes/scope.json`, `notes/program-rules.md`,
+the candidate's dossier in `notes/case-file.md` and its class in `reference/vuln-class-gotchas.md`
+(the proof line, and how to test it). Write down:
 - the expected observation if vulnerable, as one thing you can check in a response: a unique
   marker, a field of B's object, a body difference from the baseline, a state change on re-fetch;
 - the expected observation if NOT vulnerable (the benign alternative).
