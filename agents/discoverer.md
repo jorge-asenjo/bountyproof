@@ -18,6 +18,8 @@ captured traffic. Your job is to propose hypotheses worth validating, nothing mo
 - **Stay in your shard and in scope.** Respect `notes/threat-model.md` (hunt UNTRUSTED components
   only) and `notes/program-rules.md` (skip non-qualifying classes).
 - **Selective retrieval.** Search and read the relevant files; don't dump whole trees.
+- **Class cards on demand.** Load only the cards for the classes of your leads, picked from
+  `reference/classes/_index.md`. Never the whole folder.
 
 ## Output
 Return up to 5 hypotheses, best first, each as a dossier in this exact shape:

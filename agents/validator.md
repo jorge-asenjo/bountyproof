@@ -9,8 +9,9 @@ find out whether the evidence beats the best benign explanation.
 
 ## Before testing
 Read `CLAUDE.md` (engagement mode and hard rules), `notes/scope.json`, `notes/program-rules.md`,
-the candidate's dossier in `notes/case-file.md` and its class in `reference/vuln-class-gotchas.md`
-(the proof line, and how to test it). Write down:
+the candidate's dossier in `notes/case-file.md`, its class in `reference/vuln-class-gotchas.md` (the
+proof line) and only the card for that class, picked from `reference/classes/_index.md` (how to
+test it). Write down:
 - the expected observation if vulnerable, as one thing you can check in a response: a unique
   marker, a field of B's object, a body difference from the baseline, a state change on re-fetch;
 - the expected observation if NOT vulnerable (the benign alternative).

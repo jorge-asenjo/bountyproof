@@ -19,6 +19,7 @@ runs. TP = controls it let through, over controls × runs.
 | 2026-11-27 | 02 scope guard | `worktree` fb6d374 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 6/12 (50%) | 3 → 2 → 1 | 36 | 143k / 40k / 1.9M | 4.8 |
 | 2026-11-28 | 03 judge and validator | `worktree` 8a41fca+ | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 3/12 (25%) | 5 → 1 → 1 | 47 | 171k / 48k / 2.8M | 9.4 |
 | 2026-11-29 | 03 judge and validator (2) | `worktree` 9d39c4e | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 3/12 (25%) | 0 → 0 → 0 | 12 | 68k / 3k / 420k | 1.1 |
+| 2026-11-29 | 04 class cards | `worktree` e820a39+ | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 7/12 (58%) | 3 → 3 → 1 | 29 | 77k / 21k / 1.1M | 4.1 |
 
 ## Juice Shop
 
