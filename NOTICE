@@ -5,4 +5,5 @@ This project includes content adapted from Claude-BugHunter by Sachin Sharma
 (https://github.com/elementalsouls/Claude-BugHunter), licensed under the Creative Commons
 Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/):
 the triage-validation, exploit-completion and evidence-hygiene skills, reworded and changed in the
-validator and judge criteria. What was adapted and how it was changed: docs/credits.md.
+validator and judge criteria; and the disclosed-report pattern library and hunting skills, rewritten
+as the class cards in reference/classes/. What was adapted and how it was changed: docs/credits.md.

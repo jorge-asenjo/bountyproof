@@ -74,7 +74,7 @@ copied). Also listed in `NOTICE`.
 - **`docs/verification/hardened-lab-discipline-rules.md`:** read for the false-positive shapes it
   tests; they were already traps in `evals/` or became judge cases there.
 
-The adapted code carries this notice:
+The adapted code (evals, scope import, scope guard) carries this notice:
 
 ```text
 MIT License
@@ -99,6 +99,34 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+### Class cards (`reference/classes/`)
+
+The patterns in these cards come from Claude-BugHunter's library: its disclosed-report pattern files
+(`docs/disclosed-reports/hunt-*.md`, whose report citations its `research/reports/verify_citations.py`
+checks against each report's public subject) and its hunting skills (`skills/hunt-*/SKILL.md`,
+`skills/apk-redteam-pipeline/SKILL.md`, and `skills/triage-validation/SKILL.md` for what triage
+rejects). This content is under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- **Adapted (45 cards).** Pay and fit bountyproof's audience: `idor`, `auth-bypass`, `ato`, `oauth`,
+  `business-logic`, `race-condition`, `ssrf`, `graphql`, `mfa-bypass`, `jwt-crypto`, `file-upload`,
+  `api-misconfig`, `cache-poison`, `xss`, `sqli`, `cors`, `open-redirect`, `session`,
+  `forgot-password`, `saml`, `ssti`, `rce`, `lfi`, `source-leak`, `llm-ai`, `http-smuggling`,
+  `host-header`, `csrf`, `deserialization`, `nosqli` and `subdomain-takeover` (from `hunt-subdomain`).
+  Stacks and mobile: `nextjs`, `nodejs`, `springboot`, `laravel`, `aspnet`, `spa-api`, `shadow-api`,
+  `fintech-graphql`, `websocket`, `grpc`, `k8s`, `cicd`, `cloud-misconfig` and `apk` (from
+  `apk-redteam-pipeline`, bug bounty angle only).
+- **Changed.** Rewritten in our own words, never pasted, and cut from 1,000-4,800 words per skill to
+  one card of 1,000-2,000 words with eight fixed sections (when to suspect, tests, the check that
+  separates a real bug from a 200 OK, what triagers reject, chains, severity, public reports,
+  credits). Organised around bountyproof's method: two accounts you own, negative control first,
+  prove the primitive and stop, scope guard final. Company and program names are dropped; the
+  report URLs are theirs, unchanged, and only those from the verified pattern files. A few wrong
+  claims are corrected, each noted in its card. The cards load on demand, one class at a time,
+  through `reference/classes/_index.md`, instead of all skills at once: their own measurement says
+  loading everything costs 12-15k tokens per agent and doesn't help.
+- **Left out.** Corporate red team (M365, Okta, vCenter, VPN, SharePoint, NTLM), web3, meme coins,
+  OSINT, supply chain and iOS.
 
 ## OWASP Juice Shop
 
