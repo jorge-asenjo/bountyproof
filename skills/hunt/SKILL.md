@@ -29,6 +29,7 @@ human gates below. This is the one-command version of running `/bountyproof:reco
 
 ## Hunt (autonomous - no stops)
 5. **Recon** - follow `prompts/01-recon.md` (workspace, else `${CLAUDE_PLUGIN_ROOT}/prompts/01-recon.md`).
+   Step 1 is code: `bountyproof recon` (or `python "${CLAUDE_PLUGIN_ROOT}/scripts/bountyproof.py" recon`).
    Fan out read-only subagents on a large surface. Output -> `notes/attack-surface.md`.
 6. **Discover** - follow `prompts/02-static-analysis.md`. Spawn one `bountyproof:discoverer` agent per
    shard (shard by artifact + trust boundary), all in one message. Discoverers are read-only and never
@@ -36,8 +37,9 @@ human gates below. This is the one-command version of running `/bountyproof:reco
 7. **Validate** - follow `prompts/03-dynamic-verification.md`. Spawn `bountyproof:validator` agents for
    the candidates; never give a candidate to the agent that proposed it. Negative control first,
    lowest privilege first. Classify confirmed / rejected / needs_validation in the case file.
-8. **Judge** - follow `prompts/03b-evidence-judge.md`. Spawn a fresh `bountyproof:judge` agent and
-   write its PASS / NEEDS_VALIDATION / DISCARD verdicts into `notes/case-file.md`.
+8. **Judge** - follow `prompts/03b-evidence-judge.md`. First run `bountyproof evidence verify` (or
+   `python "${CLAUDE_PLUGIN_ROOT}/scripts/bountyproof.py" evidence verify`), then spawn a fresh
+   `bountyproof:judge` agent and write its PASS / NEEDS_VALIDATION / DISCARD verdicts into `notes/case-file.md`.
 
 ## Report every PASS finding (autonomous loop)
 9. For each finding whose judge verdict is PASS, strongest first, run the full report trio without

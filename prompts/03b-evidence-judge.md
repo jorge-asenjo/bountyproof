@@ -2,7 +2,9 @@
 
 A short, mandatory gate between validation and report writing. Its only job: stop weak findings
 from becoming reports. Run it with the `bountyproof:judge` agent, which sees the case file but did
-not take part in discovery or validation. See `reference/agent-architecture.md` §4.
+not take part in discovery or validation. See `reference/agent-architecture.md` §4. Before you
+call it, run `bountyproof evidence verify`: it checks every `notes/evidence/` file the case file and
+the reports cite and writes `notes/evidence/VERIFY.md`, which the judge reads (it can't run commands).
 
 > The judge looks at the finding with DIFFERENT framing than the discoverer. Agreement between
 > workers is not evidence. Observable proof is. The sections below are the triager's seven

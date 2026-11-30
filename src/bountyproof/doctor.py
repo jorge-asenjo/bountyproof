@@ -17,6 +17,8 @@ TOOLS = [
     ("npx", False, "starts the Playwright MCP browser (black-box)"),
     ("gemini", False, "optional read-only discovery worker"),
     ("codex", False, "optional validation / threat-model worker"),
+    ("gau", False, "optional: past URLs for `bountyproof recon`"),
+    ("katana", False, "optional: a live crawl for `bountyproof recon`"),
 ]
 
 

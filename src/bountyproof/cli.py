@@ -8,7 +8,19 @@ import subprocess
 import sys
 from pathlib import Path
 
-from bountyproof import __version__, doctor, funnel, onboard, profile, radar, scope, scope_import, workspace
+from bountyproof import (
+    __version__,
+    doctor,
+    evidence,
+    funnel,
+    onboard,
+    profile,
+    radar,
+    recon,
+    scope,
+    scope_import,
+    workspace,
+)
 from bountyproof.assets import AssetsNotFound
 
 EXIT_DENY = 2
@@ -207,6 +219,44 @@ def cmd_scope_hash(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_recon(args: argparse.Namespace) -> int:
+    ws = _find_workspace(Path.cwd())
+    seeds = args.urls or recon.default_seeds(ws)
+    if not seeds:
+        print("error: give the seed URL(s): inScope has no exact host to start from.", file=sys.stderr)
+        return 2
+    res, items, surface, mf = recon.run(
+        ws,
+        seeds,
+        rate=args.rate,
+        budget=args.budget,
+        max_js=args.max_js,
+        probe=0 if args.no_probe else args.probe,
+        use_tools=not args.no_tools,
+        depth=args.depth,
+        log=lambda msg: print(msg, file=sys.stderr),
+    )
+    counts = {p: sum(1 for i in items if i.priority == p) for p in ("HIGH", "MEDIUM", "LOW")}
+    cards = sorted({c for i in items for c in i.cards})
+    print(
+        f"Recon: {len(items)} surface items (HIGH {counts['HIGH']}, MEDIUM {counts['MEDIUM']}, LOW {counts['LOW']}), "
+        f"{len(cards)} cards, {len(res.secrets)} secrets (masked), {len(res.out_of_scope)} out-of-scope hosts seen "
+        f"and not requested. {res.sent} requests sent, {res.refused} refused before sending."
+    )
+    print(f"Wrote {surface.relative_to(ws)} and {mf.relative_to(ws)}.")
+    return 0
+
+
+def cmd_evidence_get(args: argparse.Namespace) -> int:
+    ws = _find_workspace(Path.cwd())
+    return evidence.cmd_get(ws, args)
+
+
+def cmd_evidence_verify(args: argparse.Namespace) -> int:
+    ws = _find_workspace(Path.cwd())
+    return evidence.cmd_verify(ws, args)
+
+
 def cmd_funnel(args: argparse.Namespace) -> int:
     ws = _find_workspace(Path(args.workspace).resolve())
     print(funnel.render(funnel.parse(ws / "notes" / "case-file.md"), ws.name))
@@ -295,6 +345,26 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--refresh", action="store_true", help="download the dump again even if the cached copy is fresh")
     s.add_argument("--dry-run", action="store_true", help="show the result without writing it")
     s.set_defaults(func=cmd_scope_import)
+
+    p = sub.add_parser("recon", help="deterministic recon: map the surface to class cards (no agents, no tokens)")
+    p.add_argument("urls", nargs="*", help="seed URLs (default: https://<host>/ for each exact host in inScope)")
+    p.add_argument("--rate", type=float, default=2.0, help="requests per second (default 2)")
+    p.add_argument("--budget", type=int, default=400, help="most requests to send (default 400)")
+    p.add_argument("--max-js", type=int, default=30, help="most JavaScript bundles to read per seed (default 30)")
+    p.add_argument("--probe", type=int, default=60, help="GET the top N endpoints once for their status (default 60)")
+    p.add_argument("--no-probe", action="store_true", help="don't request the endpoints found")
+    p.add_argument("--no-tools", action="store_true", help="don't run gau or katana even if installed")
+    p.add_argument("--depth", type=int, default=2, help="katana crawl depth (default 2)")
+    p.set_defaults(func=cmd_recon)
+
+    p = sub.add_parser("evidence", help="capture a request and its response as evidence, or verify what's cited")
+    ev_sub = p.add_subparsers(dest="evidence_command", required=True)
+    e = ev_sub.add_parser("get", help="send one scope-checked request and save the exchange to notes/evidence/")
+    evidence.add_get_args(e)
+    e.set_defaults(func=cmd_evidence_get)
+    e = ev_sub.add_parser("verify", help="check every evidence file the case file and reports cite")
+    evidence.add_verify_args(e)
+    e.set_defaults(func=cmd_evidence_verify)
 
     p = sub.add_parser("funnel", help="show how many hypotheses survived each gate")
     p.add_argument("workspace", nargs="?", default=".")

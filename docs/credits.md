@@ -47,6 +47,21 @@ license, and what we changed.
   decimal or octal, curl globs, shell variables, redirect flags and target lists are new code, and a
   non-ASCII host is denied outright instead of converted.
 
+### Deterministic recon and evidence (`src/bountyproof/recon*.py`, `src/bountyproof/evidence.py`)
+
+- **Taken:** `engine/recon.py` (route, absolute-URL and secret mining in the JS bundles, the noise
+  filters, gau and katana for parameters, the no-redirect fetch taken hop by hop), the idea of
+  `engine/skill_map.py` (each endpoint and parameter mapped to what to load and a first curl), and
+  `engine/verifier.py` from their PR #228 (one request saved by code, masked, with a corroboration tag
+  for the classes where a fact is proof: LFI, error-based SQLi, open redirect, unencoded reflection).
+- **Changed:** the scope is applied inside the module, on every request and redirect hop, with the
+  UA tag and required headers from `notes/scope.json`; GET and HEAD only, rate-limited, with a
+  budget. A SPA's catch-all page is detected and not taken for an endpoint. The map reads this
+  repository's `reference/classes/_index.md` instead of a keyword table, so a signal added to an index
+  row reaches the recon without code. Evidence is the validator's own request, with the expected
+  observation checked too, and `bountyproof evidence verify` tells the judge whether a cited file was
+  captured by code and left untouched.
+
 ### Validator and judge criteria (`agents/`, `prompts/03*`, `prompts/04`, `prompts/06`, `reference/vuln-class-gotchas.md`)
 
 Content under CC BY 4.0, reworded and merged into the criteria bountyproof already had (no text is
