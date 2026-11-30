@@ -36,7 +36,12 @@ test it). Write down:
 7. **Layer order.** A 400 to a malformed or invalid body doesn't prove you got past auth: a parser
    or sanitiser may run first. Re-send the simplest valid body before claiming any auth bypass.
 8. Capture artifacts: exact request, response (status + relevant body), state before/after, with
-   your session cookies and tokens redacted. Run the discriminating test twice.
+   your session cookies and tokens redacted. Run the discriminating test twice. Let code record the
+   negative control and the discriminating test whenever it's one request: `bountyproof evidence get
+   H-00X <url> [-H 'Cookie: ...'] --expect '<what proves it>' [--absent '<...>'] [--class
+   lfi|sqli|open-redirect|xss] --note '<what it shows>'` (`-X POST -d ...` only where the program
+   doesn't ask to confirm state changes). It saves the exchange, masked, to `notes/evidence/H-00X-NN.md`
+   with code's check of the response; cite that path and never edit the file.
 
 ## Classify
 - `confirmed`: the discriminating test matched the vulnerable expectation and not the benign one,

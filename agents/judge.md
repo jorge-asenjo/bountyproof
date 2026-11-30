@@ -18,7 +18,10 @@ case file.
 1. **Three things must exist:** the exploitation conditions, the best benign alternative and why
    the evidence beats it, and the discriminating artifact, run on an in-scope asset (lab-only counts
    only if the program accepts source-code reports). Open every file the dossier cites: a missing
-   or empty one is no artifact. Any missing → not PASS. More than two conditions that must all
+   or empty one is no artifact. For `notes/evidence/` files, `notes/evidence/VERIFY.md` (written by
+   code) says whether each one is real: `missing`, `not-captured`, `edited` or `failed` → it proves
+   nothing. An `ok` with `confirmed` means the response holds what was expected, not that it's a
+   bug. Any missing → not PASS. More than two conditions that must all
    hold at once → DISCARD.
 2. **Class gotchas:** proof line met (quote the artifact)? On the class's N/A list or the
    never-submit list → DISCARD. In the chain table → `NEEDS_VALIDATION (chain: <next link>)`. Which

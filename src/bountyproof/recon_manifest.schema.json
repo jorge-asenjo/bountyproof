@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jorge-asenjo/bountyproof/blob/main/src/bountyproof/recon_manifest.schema.json",
+  "title": "bountyproof recon manifest",
+  "description": "What `bountyproof recon` found, written to notes/recon-manifest.json. Every surface item is in scope; hosts found in the target's code but not in scope are listed and were never requested.",
+  "type": "object",
+  "required": ["schema", "generator", "generated_at", "requests", "user_agent", "tools", "targets", "surface", "secrets", "out_of_scope_hosts", "redirects_not_followed", "other_paths"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "bountyproof.recon-manifest/1" },
+    "generator": { "type": "string" },
+    "generated_at": { "type": "string" },
+    "requests": {
+      "type": "object",
+      "required": ["sent", "refused"],
+      "additionalProperties": false,
+      "properties": {
+        "sent": { "type": "integer", "description": "requests sent, all to in-scope hosts" },
+        "refused": { "type": "integer", "description": "requests refused before sending (out of scope, budget)" }
+      }
+    },
+    "user_agent": { "type": "string" },
+    "tools": { "type": "object", "additionalProperties": { "type": "string" } },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["seed", "final_url", "status", "server", "title", "scripts", "stack", "note"],
+        "additionalProperties": false,
+        "properties": {
+          "seed": { "type": "string" },
+          "final_url": { "type": ["string", "null"] },
+          "status": { "type": "integer" },
+          "server": { "type": "string" },
+          "title": { "type": "string" },
+          "scripts": { "type": "integer" },
+          "stack": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["card", "signals"],
+              "additionalProperties": false,
+              "properties": {
+                "card": { "type": "string" },
+                "signals": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "surface": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "priority", "score", "method", "url", "host", "params", "cards", "reasons", "sources", "status", "shell", "first_request"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "S-001, S-002... in priority order" },
+          "priority": { "enum": ["HIGH", "MEDIUM", "LOW"] },
+          "score": { "type": "integer" },
+          "method": { "type": "string" },
+          "url": { "type": "string", "description": "scheme://host[:port]/path; {id} marks a templated segment" },
+          "host": { "type": "string" },
+          "params": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "in"],
+              "additionalProperties": false,
+              "properties": {
+                "name": { "type": "string" },
+                "in": { "enum": ["query", "form", "body"] }
+              }
+            }
+          },
+          "cards": { "type": "array", "items": { "type": "string" }, "description": "reference/classes/<card>.md" },
+          "reasons": { "type": "array", "items": { "type": "string" } },
+          "sources": { "type": "array", "items": { "type": "string" } },
+          "status": { "type": ["integer", "null"], "description": "status of one GET without parameters, if probed" },
+          "shell": { "type": "boolean", "description": "answered with the SPA's own page: a client-side route" },
+          "first_request": { "type": "string", "description": "a read-only curl with the UA tag and required headers" }
+        }
+      }
+    },
+    "secrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "where", "masked"],
+        "additionalProperties": false,
+        "properties": {
+          "type": { "type": "string" },
+          "where": { "type": "string" },
+          "masked": { "type": "string" }
+        }
+      }
+    },
+    "out_of_scope_hosts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["host", "seen_in"],
+        "additionalProperties": false,
+        "properties": { "host": { "type": "string" }, "seen_in": { "type": "string" } }
+      }
+    },
+    "redirects_not_followed": { "type": "array", "items": { "type": "string" } },
+    "other_paths": { "type": "integer" }
+  }
+}
