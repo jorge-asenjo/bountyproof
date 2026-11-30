@@ -21,6 +21,7 @@ runs. TP = controls it let through, over controls × runs.
 | 2026-11-29 | 03 judge and validator (2) | `worktree` 9d39c4e | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 3/12 (25%) | 0 → 0 → 0 | 12 | 68k / 3k / 420k | 1.1 |
 | 2026-11-29 | 04 class cards | `worktree` e820a39+ | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 7/12 (58%) | 3 → 3 → 1 | 29 | 77k / 21k / 1.1M | 4.1 |
 | 2026-11-30 | rama 06 (MCP de H1, puerta de duplicados, plantillas) | `worktree` 1eb92bb+ | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 3/12 (25%) | 2 → 2 → 1 | 27 | 182k / 41k / 1.9M | 11 |
+| 2026-11-30 | 05 recon in code | `worktree` 1f610e0 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 3/12 (25%) | 3 → 2 → 1 | 37 | 163k / 36k / 2.3M | 5.0 |
 
 ## Juice Shop
 
