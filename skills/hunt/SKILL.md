@@ -36,7 +36,9 @@ human gates below. This is the one-command version of running `/bountyproof:reco
    confirm their own leads. Collect hypotheses + dossiers into `notes/case-file.md`.
 7. **Validate** - follow `prompts/03-dynamic-verification.md`. Spawn `bountyproof:validator` agents for
    the candidates; never give a candidate to the agent that proposed it. Negative control first,
-   lowest privilege first. Classify confirmed / rejected / needs_validation in the case file.
+   lowest privilege first. Classify confirmed / rejected / needs_validation in the case file. If
+   `bountyproof` isn't on PATH, tell each validator to run it as
+   `python "${CLAUDE_PLUGIN_ROOT}/scripts/bountyproof.py"` (for `evidence get`).
 8. **Judge** - follow `prompts/03b-evidence-judge.md`. First run `bountyproof evidence verify` (or
    `python "${CLAUDE_PLUGIN_ROOT}/scripts/bountyproof.py" evidence verify`), then spawn a fresh
    `bountyproof:judge` agent and write its PASS / NEEDS_VALIDATION / DISCARD verdicts into `notes/case-file.md`.
