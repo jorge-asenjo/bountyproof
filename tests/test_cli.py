@@ -19,6 +19,14 @@ def test_blackbox_workspace_layout(make_ws):
     assert not list((ws / "reference").glob("*-form-reference.md"))
 
 
+@pytest.mark.parametrize("platform", sorted(workspace.PLATFORMS))
+def test_every_platform_gets_its_own_form_reference(make_ws, platform):
+    ws = make_ws("blackbox", platform)
+    form = (ws / "reference" / "form-reference.md").read_text(encoding="utf-8")
+    assert form.startswith(f"# {workspace.PLATFORMS[platform]} Form Reference")
+    assert not list((ws / "reference").glob("*-form-reference.md"))
+
+
 def test_blackbox_needs_human_scope_confirmation(make_ws):
     assert scope.load(make_ws("blackbox") / "notes" / "scope.json")["requireConfirm"] is True
     assert scope.load(make_ws("whitebox", "ywh") / "notes" / "scope.json")["requireConfirm"] is False
