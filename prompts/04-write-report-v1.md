@@ -36,6 +36,15 @@ Fill every field listed in `reference/form-reference.md` for this platform. In s
   description, impact (separate field), recommended solution, severity justification, attachments.
 - **HackerOne:** asset (structured scope), weakness (CWE), title, vulnerability information
   (description + steps + PoC), impact (separate field), severity, attachments.
+- **Bugcrowd:** target, VRT node (the most specific accurate one, searched as the form reference
+  says), title, URL, description (everything else), attachments. No CVSS field: severity comes from
+  the VRT node, and a severity request goes first in the body only when the evidence shows more than
+  the node suggests.
+
+### Title
+`[Class] in [exact endpoint or feature] lets [attacker role] [impact shown] [whose data]`, e.g.
+"IDOR in GET /api/v2/invoices/{id} lets any logged-in user read other customers' invoices". The
+impact is what the PoC showed, never more. No "vulnerability found" or "security issue" titles.
 
 ### CVSS 3.1
 Score conservatively and justify each metric. Use only verified conditions (auth required? user
@@ -45,7 +54,15 @@ interaction? scope change?). Non-guessable IDs → `AC:H`.
 Use the program's required format, or the platform default:
 - **YesWeHack:** Description, Exploitation, PoC, Risk, Remediation
 - **Intigriti:** Description, Steps to Reproduce, PoC, Impact
-- **HackerOne:** Vulnerability Information (description + PoC), Impact (separate field)
+- **HackerOne:** Vulnerability Information (summary, steps, PoC, expected vs actual), Impact
+  (separate field)
+- **Bugcrowd:** severity request (only if needed), description, steps, PoC, expected vs actual,
+  remediation
+
+A triager reads the title, the first paragraph, the request and its response, and only then the
+steps. So: the first two sentences say what the bug is, where, and what you showed; the steps
+start with a setup line (account A, account B, roles); the decisive request and response come
+early, copy-pasteable and redacted.
 
 ### Evidence list
 List the screenshots and recordings the report needs, with the exact command or page for each.

@@ -31,9 +31,11 @@ submits.
 8. If the platform asks for a login, a captcha or 2FA, ask the human to do it in that tab and wait.
    Never type credentials.
 9. Fill every field the form reference lists, from the report and nothing else:
-   - **Asset** and **weakness / CWE** from the dropdowns. If no option matches the report, leave the
-     field empty and say so.
+   - **Asset** and **weakness / CWE** (on Bugcrowd, the **target** and the **VRT node** the report
+     names) from the dropdowns. If no option matches the report, leave the field empty and say so.
    - **Severity**: the report's CVSS vector, metric by metric when the platform has a calculator.
+     On Bugcrowd, leave the priority the VRT node suggests unless the report opens with a severity
+     request; then set the one it asks for.
    - **Title, description and steps, impact**: each in its own field, exactly as v2 has them. Don't
      rewrite, shorten or add claims. If a text doesn't fit a field's limit, stop and say which.
    - **Program template**: if the program pre-fills a field with a template, replace it with the

@@ -1,0 +1,18 @@
+{
+ "data": {
+  "team": {
+   "handle": "acme",
+   "name": "Acme",
+   "url": "https://hackerone.com/acme",
+   "state": "public_mode",
+   "submission_state": "open",
+   "offers_bounties": true,
+   "currency": "usd",
+   "base_bounty": 200,
+   "resolved_report_count": 1045,
+   "average_bounty_lower_amount": 500,
+   "average_bounty_upper_amount": 574,
+   "launched_at": "2013-11-06T00:00:00.000Z"
+  }
+ }
+}

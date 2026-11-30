@@ -9,17 +9,26 @@
 ## Section 2: TITLE
 | Field | Type | Notes |
 |-------|------|-------|
-| Title* | Text input | Clear and concise. E.g. "IDOR in /api/v1/users/{id} allows accessing other users' data" |
+| Title* | Text input | `[Class] in [exact endpoint or feature] lets [attacker role] [impact shown] [whose data]`. E.g. "IDOR in GET /api/v2/invoices/{id} lets any logged-in user read other customers' invoices" |
+
+The impact in the title is the one the PoC showed, nothing bigger. Vague titles ("IDOR found",
+"Security issue in API") get opened last.
 
 ## Section 3: VULNERABILITY INFORMATION
 | Field | Type | Notes |
 |-------|------|-------|
 | Vulnerability Information* | Markdown editor | Full description + Steps to Reproduce + PoC |
 
-Recommended sections:
-- **Summary**: what the bug is and where it lives
-- **Steps to Reproduce**: numbered steps to reproduce it
-- **Proof of Concept**: curl commands, HTTP requests, code
+Recommended sections, in the order a triager reads them (title, first paragraph, the request,
+then the steps):
+- **Summary**: what the bug is, where (method, endpoint, parameter), what you showed and what access
+  it needs. Two or three sentences.
+- **Steps to Reproduce**: a setup line (account A, account B, their roles and IDs), then numbered
+  steps with the exact requests
+- **Proof of Concept**: the request and the response that shows the bug (redacted), as copy-pasteable
+  curl or raw HTTP
+- **Expected vs actual**: e.g. "Expected: 403. Actual: 200 with account B's invoice."
+- **Suggested fix**: one or two sentences
 - Screenshots/videos: upload as attachments and reference them in the text
 
 Note: programs can have a report template that pre-fills this field with suggested sections. Follow

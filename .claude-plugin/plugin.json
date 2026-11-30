@@ -10,5 +10,34 @@
   "homepage": "https://github.com/jorge-asenjo/bountyproof",
   "repository": "https://github.com/jorge-asenjo/bountyproof",
   "license": "MIT",
-  "keywords": ["security", "bug-bounty", "agents", "multi-agent", "guardrails", "evals", "hooks"]
+  "keywords": ["security", "bug-bounty", "agents", "multi-agent", "guardrails", "evals", "hooks"],
+  "userConfig": {
+    "hackerone_api_username": {
+      "type": "string",
+      "title": "HackerOne API username (optional)",
+      "description": "Only for HackerOne: lets the HackerOne MCP read your own reports (Phase 5) and your private programs. Leave blank if you don't need it.",
+      "required": false,
+      "default": ""
+    },
+    "hackerone_api_token": {
+      "type": "string",
+      "title": "HackerOne API token (optional)",
+      "description": "Goes with the username. Create it under HackerOne > Settings > API Token. Kept in Claude Code's secure storage, never in a file. Leave blank if you don't need it.",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    }
+  },
+  "mcpServers": {
+    "hackerone": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/mcp/hackerone/launch.mjs"
+      ],
+      "env": {
+        "HACKERONE_API_USERNAME": "${user_config.hackerone_api_username}",
+        "HACKERONE_API_TOKEN": "${user_config.hackerone_api_token}"
+      }
+    }
+  }
 }

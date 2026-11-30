@@ -306,7 +306,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("onboard", help="set up your hunter profile: accounts, devices, tools and limits")
     p.add_argument("--detect", action="store_true", help="only show what this machine has; save nothing")
     p.add_argument("--yes", action="store_true", help="don't ask: use the flags given and defaults for the rest")
-    p.add_argument("--platform", action="append", metavar="NAME[:USER]", help="ywh, intigriti, hackerone or none")
+    p.add_argument(
+        "--platform", action="append", metavar="NAME[:USER]", help="ywh, intigriti, hackerone, bugcrowd or none"
+    )
     p.add_argument("--device", action="append", choices=[*profile.DEVICES, "none"])
     p.add_argument("--focus", action="append", choices=[*profile.FOCUS, "none"])
     p.add_argument("--cant", action="append", choices=[*profile.LIMITS, "none"], help="things you can't do")

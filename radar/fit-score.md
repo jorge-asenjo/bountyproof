@@ -6,7 +6,8 @@ in this file goes out with every scored batch, so keep it focused.
 
 It works by hand too. Once an alert looks worth it, bountyproof's
 `reference/program-selection-scorecard.md` is the deeper gate to run before you commit days to a
-program.
+program. For a HackerOne program, the plugin's `get_program` tool gives the same figures Radar sees
+(average bounty paid, resolved reports, launch date, whether it accepts reports).
 
 ---
 
@@ -52,7 +53,8 @@ The user message contains one JSON object per line. Each object is an **alert**:
 | `assets_total` | Number of assets in `assets` before truncation. |
 | `signals.bounty_min`, `signals.bounty_max`, `signals.currency` | Reward range. |
 | `signals.vdp` (YesWeHack), `signals.offers_bounties` (HackerOne) | Whether the program pays money. |
-| `signals.reports` | Total reports on the program (YesWeHack only; null elsewhere). |
+| `signals.reports` | Reports on the program. YesWeHack: all reports. HackerOne: resolved reports, from its public data (a floor for the total; null for private programs). Null on Intigriti. |
+| `signals.avg_bounty_low`, `signals.avg_bounty_high`, `signals.base_bounty` | HackerOne only, from its public data: the average bounty the program actually paid (a range) and its smallest bounty. Null for private programs and elsewhere. |
 | `signals.avg_first_response_days` | YesWeHack average time to first response, in days (0 means unknown). |
 | `signals.status` (Intigriti), `signals.submission_state` (HackerOne), `signals.disabled` (YesWeHack) | Whether the program accepts reports right now. |
 | `signals.confidentiality` (Intigriti), `signals.state` (HackerOne) | Public or private/invite-only (`public_mode` vs `soft_launched` on HackerOne). |
@@ -92,6 +94,7 @@ Start at 0, add every signal that applies, then clamp the total to 0-100.
 | `type = new_program` | **+10** |
 | Reward, by max bounty (treat EUR, USD and GBP as roughly equal): under 500 / 500-2,000 / 2,000-5,000 / over 5,000 | **+0 / +8 / +15 / +20** |
 | Pays bounties but no amount is given | **+10** |
+| What it really pays (HackerOne's `avg_bounty_high`): under 300 / 300-1,000 / over 1,000. Only when present | **-5 / +0 / +5** |
 | Live program: fast first response, active triage, fast payments | **+0 to +10** |
 | Surface fits the profile's strengths and liked surfaces | **+0 to +15** |
 | Plausible impact: user data, money, accounts or tenant isolation at stake | **+0 to +10** |

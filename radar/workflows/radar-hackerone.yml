@@ -7,6 +7,8 @@ name: "Radar: HackerOne"
 #
 # Install: copy this file to .github/workflows/ in a PRIVATE repo that also contains
 # radar/fit-score.md and radar/state/. See radar/README.md.
+# Figures: each alerted program also gets its public resolved-report count, average bounty and launch
+#          date from HackerOne's public GraphQL (no credentials are sent there).
 # Secrets: H1_USERNAME + H1_TOKEN (API token, HTTP basic auth). The API lists every program your
 #          account can see, including private ones you joined, so the state file is private data.
 # State:   radar/state/hackerone.json (committed by the Actions bot). No state file = the run is a
@@ -165,14 +167,30 @@ jobs:
             printf '%s\n' "$acc"
           }
 
+          h1_public() {  # $1 = handle -> the program's public figures as JSON, or null (private, or any error)
+            # HackerOne's public GraphQL, no credentials: resolved reports, average bounty, launch date.
+            local q resp
+            q=$(jq -cn --arg h "$1" '{query: ("{ team(handle: \"" + $h + "\") { resolved_report_count "
+              + "average_bounty_lower_amount average_bounty_upper_amount base_bounty launched_at } }")}')
+            if resp=$(curl -sS --fail --retry 2 --retry-delay 3 --max-time 20 -H "Content-Type: application/json" \
+                 -A "bountyproof-radar (+https://github.com/jorge-asenjo/bountyproof)" -d "$q" \
+                 https://hackerone.com/graphql 2>/dev/null) \
+               && jq -ce '.data.team | objects' <<<"$resp" 2>/dev/null; then :; else echo null; fi
+          }
+
           emit_item() {  # $1 = type, $2 = listing row, $3 = assets to show
-            jq -cn --arg type "$1" --argjson r "$2" --argjson a "$3" --arg today "$today" '{
+            local pub
+            pub=$(h1_public "$(jq -r '.handle' <<<"$2")")
+            jq -cn --arg type "$1" --argjson r "$2" --argjson a "$3" --argjson p "$pub" --arg today "$today" '{
               id: ("hackerone:" + $r.handle), platform: "hackerone", platform_label: "HackerOne", type: $type,
               name: $r.name, url: ("https://hackerone.com/" + $r.handle),
-              detected_on: $today, launched_at: $r.started_accepting_at,
+              detected_on: $today, launched_at: ($r.started_accepting_at // $p.launched_at),
               signals: ($r | {offers_bounties, submission_state, state, triage_active, fast_payments,
-                              gold_standard_safe_harbor, open_scope, currency} + {reports: null}),
+                              gold_standard_safe_harbor, open_scope, currency})
+                + {reports: $p.resolved_report_count, avg_bounty_low: $p.average_bounty_lower_amount,
+                   avg_bounty_high: $p.average_bounty_upper_amount, base_bounty: $p.base_bounty},
               assets: $a[:40], assets_total: ($a | length)}' >> "$items"
+            sleep 0.3
           }
 
           : > "$work/patch.jsonl"

@@ -11,7 +11,10 @@
 |    |             | ☐                  | ☐          |                    |      |               |        |
 
 Triage statuses: New / Needs more info / Pending program review / Triaged / Resolved /
-Informative / Duplicate / Not applicable / Out of scope / Won't fix.
+Informative / Duplicate / Not applicable / Spam / Out of scope / Won't fix.
+
+Last synced with the platform: *(date; Phase 07 updates every row from the platform first, with
+`list_my_reports` on HackerOne)*
 
 ## Before calling a finding "done"
 - [ ] Evidence (screenshots / PoC / recording) attached to the report, not only sitting in `poc/`
@@ -19,4 +22,4 @@ Informative / Duplicate / Not applicable / Out of scope / Won't fix.
 - [ ] v2 written (clarity pass) and review verdict READY
 - [ ] **Submitted** on the platform by the human
 - [ ] Report ID recorded above
-- [ ] Reminder set to read the triager's answer and run Phase 07
+- [ ] Reminder set to read the triager's answer and run Phase 07 (`/bountyproof:calibrate`)

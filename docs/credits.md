@@ -128,6 +128,35 @@ rejects). This content is under [CC BY 4.0](https://creativecommons.org/licenses
 - **Left out.** Corporate red team (M365, Okta, vCenter, VPN, SharePoint, NTLM), web3, meme coins,
   OSINT, supply chain and iOS.
 
+### HackerOne MCP server (`mcp/hackerone/`)
+
+- **Taken:** `mcp/hackerone/server.py` (MIT), ported to `mcp/hackerone/server.py`: the stdio
+  JSON-RPC loop, the public tools (disclosed-report search, program figures, scope, one disclosed
+  report), the logged-in tools that appear only with a token, the inline GraphQL with escaped values,
+  the bounded pagination and the plugin options for the username and the secret token. Their tests
+  (`tests/test_hackerone_mcp.py`) were the model for ours.
+- **Changed:** one self-contained file, an honest User-Agent, the fields the duplicate check and the
+  calibration need (asset, weakness, resolution and disclosure date on disclosed reports; severity,
+  weakness and triage dates on your own), the submission state on programs, credentials that never
+  follow a link off `api.hackerone.com`, unset plugin options read as no token, a Node launcher that
+  finds a working Python on every OS, and tests on recorded, anonymised responses. Wired into the
+  pre-submit review (duplicate gate), Radar's HackerOne workflow (public figures for each alert) and
+  Phase 5 (real report states). Their notice is kept in `server.py`.
+
+### Report templates (`prompts/04`, `prompts/06b`, `reference/*-form-reference.md`)
+
+From `skills/report-writing/SKILL.md` and `skills/bugcrowd-reporting/SKILL.md`, under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+- **Adapted:** the title formula, the order in which a triager reads a report, the setup line and
+  "expected vs actual" in the steps, Bugcrowd's form (VRT search order, most specific accurate node,
+  severity request as the first section of the body, one report per fix in a chain).
+- **Changed:** rewritten in our own words and cut to what fits the forms. Every claim still has to
+  trace to an artifact (`prompts/04`), so their downgrade counters and escalation phrases, which
+  argue impact the PoC didn't show, are left out, and a severity request has to point at evidence.
+- **Left out:** the Immunefi template (web3 is out of bountyproof's scope) and the CVSS tables (we
+  keep our own cheat sheet).
+
 ## OWASP Juice Shop
 
 The demo lab and the juice suite run [OWASP Juice Shop](https://github.com/juice-shop/juice-shop)

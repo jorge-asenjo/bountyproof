@@ -1,0 +1,465 @@
+{
+ "data": {
+  "search": {
+   "total_count": 24,
+   "nodes": [
+    {
+     "severity_rating": "Low",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 33,
+     "disclosed_at": "2019-12-13",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "663431",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/663431",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Low",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 161,
+     "disclosed_at": "2019-04-23",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "536853",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/536853",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Medium",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 33,
+     "disclosed_at": "2017-11-23",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "291721",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/291721",
+      "substate": "duplicate"
+     }
+    },
+    {
+     "severity_rating": "Low",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 79,
+     "disclosed_at": "2017-09-02",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "262661",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/262661",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Medium",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 179,
+     "disclosed_at": "2025-06-08",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "2633771",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/2633771",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "High",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 395,
+     "disclosed_at": "2023-08-29",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "2122671",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/2122671",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Low",
+     "total_awarded_amount": 2500,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 110,
+     "disclosed_at": "2024-06-19",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "2483666",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/2483666",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "High",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 346,
+     "disclosed_at": "2023-05-03",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "1969141",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/1969141",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Medium",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 210,
+     "disclosed_at": "2023-10-25",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "2218334",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/2218334",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Critical",
+     "total_awarded_amount": 15000,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 380,
+     "disclosed_at": "2026-10-01",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "3862641",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/3862641",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Medium",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Improper Access Control - Generic",
+     "cve_ids": [],
+     "votes": 113,
+     "disclosed_at": "2023-09-13",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "2139190",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/2139190",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Medium",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Improper Access Control - Generic",
+     "cve_ids": [],
+     "votes": 86,
+     "disclosed_at": "2024-05-22",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "2490953",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/2490953",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Critical",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 269,
+     "disclosed_at": "2024-05-23",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "2487889",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/2487889",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Low",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 67,
+     "disclosed_at": "2019-09-06",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "510759",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/510759",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "High",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 54,
+     "disclosed_at": "2019-01-11",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "447930",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/447930",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Low",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 15,
+     "disclosed_at": "2019-04-25",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "511779",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/511779",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Medium",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 65,
+     "disclosed_at": "2019-10-21",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "717716",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/717716",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Medium",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 76,
+     "disclosed_at": "2019-10-25",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "717729",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/717729",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "High",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 91,
+     "disclosed_at": "2020-11-17",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "1034346",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/1034346",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Critical",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 340,
+     "disclosed_at": "2024-04-29",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "2442008",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/2442008",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "None",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Insecure Direct Object Reference (IDOR)",
+     "cve_ids": [],
+     "votes": 471,
+     "disclosed_at": "2019-12-20",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "762510",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/762510",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Low",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "Violation of Secure Design Principles",
+     "cve_ids": [],
+     "votes": 30,
+     "disclosed_at": "2018-07-05",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "334253",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/334253",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "Critical",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": "SQL Injection",
+     "cve_ids": [],
+     "votes": 175,
+     "disclosed_at": "2018-11-30",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "435066",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/435066",
+      "substate": "resolved"
+     }
+    },
+    {
+     "severity_rating": "High",
+     "total_awarded_amount": null,
+     "currency": "USD",
+     "cwe": null,
+     "cve_ids": [],
+     "votes": 318,
+     "disclosed_at": "2022-04-18",
+     "team": {
+      "handle": "acme",
+      "name": "Acme"
+     },
+     "report": {
+      "_id": "1501611",
+      "title": "IDOR in the order export lets one account read another account's orders",
+      "url": "https://hackerone.com/reports/1501611",
+      "substate": "resolved"
+     }
+    }
+   ]
+  }
+ }
+}

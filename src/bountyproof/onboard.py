@@ -73,7 +73,7 @@ def _listed(values: list[str] | None) -> list[str] | None:
 
 
 def _ask_platforms() -> dict[str, str]:
-    picked = _pick("Where do you have a researcher account? (all three are free to join)", PLATFORMS, [])
+    picked = _pick("Where do you have a researcher account? (all are free to join)", PLATFORMS, [])
     accounts = {key: input(f"  Your {PLATFORMS[key]} username (Enter to skip): ").strip() for key in picked}
     if not accounts:
         print("  No account yet: sign up on one before your first program.")

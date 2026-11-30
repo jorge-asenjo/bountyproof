@@ -1,0 +1,37 @@
+{
+ "id": 663431,
+ "url": "https://hackerone.com/reports/663431",
+ "title": "IDOR in the order export lets one account read another account's orders",
+ "structured_scope": {
+  "databaseId": 3,
+  "asset_type": "URL",
+  "asset_identifier": "app.target.example",
+  "max_severity": "critical"
+ },
+ "weakness": {
+  "id": 55,
+  "name": "Insecure Direct Object Reference (IDOR)"
+ },
+ "severity_rating": "low",
+ "substate": "resolved",
+ "submitted_at": "2019-07-29T22:59:38.121Z",
+ "disclosed_at": "2019-12-13T17:53:35.192Z",
+ "has_bounty?": false,
+ "formatted_bounty": null,
+ "vulnerability_information": "## Summary\nThe order export endpoint returns another account's orders. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. Steps follow. ",
+ "reporter": {
+  "username": "hunter1",
+  "url": "/hunter1"
+ },
+ "voters": [
+  "hunter2",
+  "hunter3"
+ ],
+ "abilities": {
+  "assignable_team_members": [],
+  "assignable_team_member_groups": [],
+  "can_view_ave_report?": false
+ },
+ "can_view_report": true,
+ "is_triager?": false
+}

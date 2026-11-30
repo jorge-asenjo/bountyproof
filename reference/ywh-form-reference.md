@@ -19,6 +19,7 @@
 AV, AC, PR, UI, S, C, I, A -> the vector is calculated automatically
 
 ## Section 3: DESCRIPTION
+- Title: `[Class] in [exact endpoint or feature] lets [attacker role] [impact shown] [whose data]`
 - Markdown supported; write in English
 - Sections: Description, Exploitation, PoC, Risk, Remediation
 - Code blocks: ```bash, ```java, ```http, etc.

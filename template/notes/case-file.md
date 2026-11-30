@@ -66,3 +66,12 @@ A finding that was `confirmed` or PASS and fails a re-test is retracted here, ne
 - **Why it looked like a bug:** *(e.g. a word in the page matched the marker, a status without a body
   difference, a single timing sample, the wrong session in the browser)*
 - **Date:**
+
+## 7. Duplicate checks
+
+Filled by the pre-submit review (06) before the verdict. One row per search, so a report that comes
+back as a duplicate shows what the check missed.
+
+| ID | Where (tool or site) | Query | Hits | Closest match (URL, asset, endpoint) | Decision |
+|----|----------------------|-------|------|--------------------------------------|----------|
+| | | | | | |

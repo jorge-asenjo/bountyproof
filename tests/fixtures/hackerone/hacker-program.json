@@ -1,0 +1,20 @@
+{
+ "id": "1",
+ "type": "program",
+ "attributes": {
+  "handle": "acme",
+  "name": "Acme",
+  "state": "soft_launched",
+  "offers_bounties": true,
+  "submission_state": "open",
+  "policy": "Test only with your own accounts. No automated scanning."
+ },
+ "relationships": {
+  "structured_scopes": {
+   "data": [
+    {"id": "10", "type": "structured-scope", "attributes": {"asset_type": "URL", "asset_identifier": "app.target.example", "eligible_for_bounty": true, "eligible_for_submission": true, "max_severity": "critical", "instruction": "Main app."}},
+    {"id": "11", "type": "structured-scope", "attributes": {"asset_type": "URL", "asset_identifier": "legacy.target.example", "eligible_for_bounty": false, "eligible_for_submission": false, "max_severity": "none", "instruction": "Retired."}}
+   ]
+  }
+ }
+}
