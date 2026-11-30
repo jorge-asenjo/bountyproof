@@ -11,7 +11,7 @@ from pathlib import Path
 
 from bountyproof.assets import assets_root
 
-PLATFORMS = {"ywh": "YesWeHack", "intigriti": "Intigriti", "hackerone": "HackerOne"}
+PLATFORMS = {"ywh": "YesWeHack", "intigriti": "Intigriti", "hackerone": "HackerOne", "bugcrowd": "Bugcrowd"}
 MODES = ("blackbox", "whitebox")
 STACKS = ("java", "custom")
 PLACEHOLDER_FILES = ("CLAUDE.md", "PLAN.md", "STRATEGY.md")

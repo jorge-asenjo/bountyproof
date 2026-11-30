@@ -52,7 +52,7 @@ packages = ["src/bountyproof"]
 "radar" = "bountyproof/_assets/radar"
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "template", "prompts", "reference", "hooks", "radar", "tests", "README.md", "LICENSE", "NOTICE"]
+include = ["src", "template", "prompts", "reference", "hooks", "radar", "mcp", "tests", "README.md", "LICENSE", "NOTICE"]
 
 [tool.ruff]
 line-length = 120

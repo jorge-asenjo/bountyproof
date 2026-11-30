@@ -6,7 +6,7 @@ the form is fixed.
 ## Section 1: GENERAL
 | Field | Type | Notes |
 |-------|------|-------|
-| Title* | Text input | Descriptive, not generic. E.g. "IDOR in /api/users allows access to other users' data" |
+| Title* | Text input | `[Class] in [exact endpoint or feature] lets [attacker role] [impact shown] [whose data]`. E.g. "IDOR in GET /api/users/{id} lets any logged-in user read other users' profiles" |
 | Select asset* | Selector with filters | Filter by Tier and Type. Options: URLs, wildcards, etc. Pick the affected asset |
 | Endpoint / vulnerable component | Text input (optional) | Placeholder: "https://example.com/vulnerable" |
 
@@ -50,10 +50,12 @@ Main categories:
 | Proof of concept / description* | Rich text editor | Max 30,000 characters. Supports markdown/rich text |
 
 Recommended sections in the description:
-- **Description**: what the bug is and where it lives
-- **Steps to Reproduce**: numbered steps to reproduce it
-- **PoC**: commands, requests, code
-- Screenshots: upload as attachments and reference them in the text
+- **Description**: what the bug is, where, and what you showed. Two or three sentences
+- **Steps to Reproduce**: a setup line (accounts A and B, roles, test date), then numbered steps
+  with the exact requests
+- **PoC**: the request and the response that shows the bug (redacted)
+- Screenshots: upload as attachments and reference them in the text. For a multi-step bug a short
+  video helps the triager
 
 ## Section 5: IMPACT
 | Field | Type | Notes |

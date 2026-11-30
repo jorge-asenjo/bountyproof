@@ -11,7 +11,7 @@ Onboard the user to bountyproof.
 
    Show the result in a few lines.
 2. Ask, in one message, what detection can't tell. Offer the detected values as defaults:
-   - platforms with an account (YesWeHack, Intigriti, HackerOne) and the username on each;
+   - platforms with an account (YesWeHack, Intigriti, HackerOne, Bugcrowd) and the username on each;
    - devices to test with (Android phone, iPhone, Mac);
    - what to hunt (web apps, APIs, mobile apps, source-available code);
    - anything they can't do (corporate email accounts, KYC with identity documents, real purchases);

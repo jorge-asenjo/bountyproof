@@ -1,6 +1,6 @@
 ---
-description: "Phase 5 - learn from a real triage response and record the lesson in notes/lessons.md."
-argument-hint: "<finding ID> <triage outcome>"
+description: "Phase 5 - sync every report's real state into notes/submissions-log.md (HackerOne through its MCP tools), then learn from each triage outcome and record the lesson in notes/lessons.md."
+argument-hint: "[finding ID] [triage outcome]"
 disable-model-invocation: true
 ---
 

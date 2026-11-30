@@ -1,0 +1,38 @@
+{
+ "data": {
+  "team": {
+   "handle": "acme",
+   "name": "Acme",
+   "policy": "Test only with your own accounts. No automated scanning.",
+   "structured_scopes": {
+    "total_count": 34,
+    "nodes": [
+     {
+      "asset_type": "URL",
+      "asset_identifier": "app.target.example",
+      "eligible_for_bounty": true,
+      "eligible_for_submission": true,
+      "max_severity": "critical",
+      "instruction": "Test only with your own accounts. No automated scanning."
+     },
+     {
+      "asset_type": "URL",
+      "asset_identifier": "api.target.example",
+      "eligible_for_bounty": true,
+      "eligible_for_submission": true,
+      "max_severity": "critical",
+      "instruction": "Test only with your own accounts. No automated scanning."
+     },
+     {
+      "asset_type": "URL",
+      "asset_identifier": "legacy.target.example",
+      "eligible_for_bounty": false,
+      "eligible_for_submission": false,
+      "max_severity": "none",
+      "instruction": "Test only with your own accounts. No automated scanning."
+     }
+    ]
+   }
+  }
+ }
+}

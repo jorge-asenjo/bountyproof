@@ -117,6 +117,9 @@ PowerShell.
   lines.
 - The response is constrained with structured outputs to `{verdict: GO|FYI|SKIP, score: 0-100,
   angle, dup_risk, reasons}` per item, so it parses without any cleanup.
+- HackerOne items also carry the program's public figures (resolved reports, average bounty paid,
+  launch date), read from HackerOne's public GraphQL without credentials. Private programs have none,
+  so those signals stay unknown.
 - The rubric weighs scope additions over new programs, bounty over VDP, report density as duplicate
   risk (a "new" program that already has reports the first time Radar sees it means a crowd has been
   through it), freshness with a 21-day half-life, whether you can actually get accounts, and your own
@@ -151,6 +154,8 @@ PowerShell.
 - **Private invitations never show up in public listings, so Radar can't see them.** YesWeHack's
   listing is public-only, and Intigriti and HackerOne show a private program only once you've joined
   it. Invitations arrive through the platform inbox and email, so keep an eye on those.
+- Bugcrowd isn't watched: it has no API for researchers. A Bugcrowd-only profile gets the
+  YesWeHack workflow.
 - Intigriti and HackerOne scope additions are detected at most once a day. YesWeHack relies on the
   listing's scope counter, so an asset swap that leaves the count unchanged goes unnoticed.
 - The platform APIs can change. On an unexpected response, the fetch step fails loudly and leaves the
