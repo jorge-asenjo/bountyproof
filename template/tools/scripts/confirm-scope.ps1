@@ -1,9 +1,9 @@
-# confirm-scope.ps1 — ZeroProtocol-style scope confirmation for the scope-guard hook.
+# confirm-scope.ps1 - ZeroProtocol-style scope confirmation for the scope-guard hook.
 #
 # When notes/scope.json has "requireConfirm": true, the hook blocks all live in-scope testing until
 # the current scope has been confirmed. This script shows you the scope so you can review it, then
 # writes the SHA-256 the hook expects into "confirmedScope". Run it once in Phase 0, and again every
-# time you edit inScope / outOfScope / denyUnlisted — any edit invalidates the old confirmation.
+# time you edit inScope / outOfScope / denyUnlisted - any edit invalidates the old confirmation.
 #
 # The hash is computed identically here and in .claude/hooks/scope-guard.mjs: the three arrays,
 # lowercased, de-duplicated, ordinal-sorted, joined, then SHA-256 hex.
@@ -41,7 +41,7 @@ Write-Host ('  DENY UNLISTED: ' + (@($scope.denyUnlisted) -join ', '))
 Write-Host ''
 
 if ($scope.confirmedScope -eq $hash) {
-  Write-Host 'Already confirmed — scope unchanged since last confirmation. Nothing to do.' -ForegroundColor Green
+  Write-Host 'Already confirmed - scope unchanged since last confirmation. Nothing to do.' -ForegroundColor Green
   exit 0
 }
 

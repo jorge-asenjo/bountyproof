@@ -13,6 +13,7 @@ from bountyproof import (
     doctor,
     evidence,
     funnel,
+    harness,
     onboard,
     profile,
     radar,
@@ -104,7 +105,11 @@ def cmd_scope_confirm(args: argparse.Namespace) -> int:
         print("Already confirmed: the scope hasn't changed since the last confirmation.")
         return 0
     if not args.yes:
-        answer = input("Is this exactly the scope you are authorized to test? (yes/no) ").strip().lower()
+        try:
+            answer = input("Is this exactly the scope you are authorized to test? (yes/no) ").strip().lower()
+        except EOFError:  # no terminal to answer from
+            answer = ""
+            print()
         if answer not in {"y", "yes"}:
             print("Not confirmed. Nothing written.")
             return 1
@@ -263,6 +268,29 @@ def cmd_funnel(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_install(args: argparse.Namespace) -> int:
+    if not args.harness and not args.dir:
+        raise harness.HarnessError("say where: --harness codex|opencode|gemini, or --dir <folder>")
+    dirs = harness.harness_dirs()
+    targets = [(h, dirs[h]) for h in dict.fromkeys(args.harness or [])]
+    if args.dir:
+        targets.append(("the other harness", Path(args.dir).expanduser()))
+    verb = "would " if args.dry_run else ""
+    for name, target in targets:
+        if args.uninstall:
+            result = harness.uninstall(target, dry_run=args.dry_run)
+            print(f"{name}: {verb}remove {len(result.removed)} bountyproof skill(s) from {target}")
+            continue
+        result = harness.install(target, dry_run=args.dry_run)
+        print(f"{name}: {verb}write {len(result.written)} skills to {target}")
+        if result.removed:
+            print(f"  {verb}remove {len(result.removed)} whose card is gone: {', '.join(result.removed)}")
+        for folder in result.skipped:
+            print(f"  skipped {folder}: that folder isn't ours (no {harness.MARKER} marker)")
+        print("  " + harness.CHAIN_NOTE.format(harness=name))
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     return doctor.run()
 
@@ -373,6 +401,19 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("doctor", help="check the local toolchain")
     p.set_defaults(func=cmd_doctor)
 
+    p = sub.add_parser("install", help="export the class cards as Agent Skills for Codex, OpenCode or Gemini CLI")
+    p.add_argument(
+        "--harness",
+        action="append",
+        choices=sorted(harness.harness_dirs()),
+        help="where to export (repeatable): codex = ~/.agents/skills, opencode = ~/.config/opencode/skills, "
+        "gemini = ~/.gemini/skills",
+    )
+    p.add_argument("--dir", help="export into this folder instead")
+    p.add_argument("--uninstall", action="store_true", help="remove the exported skills")
+    p.add_argument("--dry-run", action="store_true", help="say what would change and change nothing")
+    p.set_defaults(func=cmd_install)
+
     p = sub.add_parser("onboard", help="set up your hunter profile: accounts, devices, tools and limits")
     p.add_argument("--detect", action="store_true", help="only show what this machine has; save nothing")
     p.add_argument("--yes", action="store_true", help="don't ask: use the flags given and defaults for the rest")
@@ -410,7 +451,14 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (workspace.WorkspaceError, scope.ScopeError, profile.ProfileError, radar.RadarError, AssetsNotFound) as exc:
+    except (
+        workspace.WorkspaceError,
+        scope.ScopeError,
+        profile.ProfileError,
+        radar.RadarError,
+        harness.HarnessError,
+        AssetsNotFound,
+    ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

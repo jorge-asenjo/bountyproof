@@ -122,7 +122,9 @@ def test_serve_over_stdio_answers_requests_and_skips_notifications():
 def test_server_starts_as_a_process_and_prints_only_protocol():
     req = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}) + "\n"
     env = dict(NO_CREDS, PYTHONIOENCODING="utf-8")
-    run = subprocess.run([sys.executable, str(SERVER)], input=req, capture_output=True, text=True, timeout=30, env=env)
+    run = subprocess.run(
+        [sys.executable, str(SERVER)], input=req, capture_output=True, text=True, encoding="utf-8", timeout=30, env=env
+    )
     assert run.returncode == 0, run.stderr
     (line,) = run.stdout.splitlines()
     assert [t["name"] for t in json.loads(line)["result"]["tools"]] == PUBLIC

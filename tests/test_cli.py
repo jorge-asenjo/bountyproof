@@ -1,3 +1,4 @@
+import io
 import json
 
 import pytest
@@ -84,6 +85,15 @@ def test_check_is_a_dry_run(make_ws):
     ws = make_ws(**SCOPE)
     scope.check(ws, "https://app.example.com/")
     assert not (ws / "notes" / "egress-log.jsonl").exists()
+
+
+def test_confirm_without_a_terminal_is_a_clean_no(make_ws, monkeypatch, capsys):
+    ws = make_ws(**{**SCOPE, "requireConfirm": True})
+    monkeypatch.chdir(ws)
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))  # closed stdin: input() raises EOFError
+    assert cli.main(["scope", "confirm"]) == 1
+    assert "Not confirmed. Nothing written." in capsys.readouterr().out
+    assert not scope.load(ws / "notes" / "scope.json").get("confirmedScope")
 
 
 @needs_node

@@ -154,7 +154,9 @@ def test_new_programs_carry_the_public_figures(tmp_path):
         "FORCE_SCOPE_PASS": "false",
         "TEST_ALERT": "false",
     }
-    run = subprocess.run([BASH, script.as_posix()], capture_output=True, text=True, env=env, timeout=120)
+    run = subprocess.run(
+        [BASH, script.as_posix()], capture_output=True, text=True, encoding="utf-8", env=env, timeout=120
+    )
     assert run.returncode == 0, run.stdout + run.stderr
 
     items = [json.loads(x) for x in (runner / "radar" / "items.jsonl").read_text("utf-8").splitlines()]
