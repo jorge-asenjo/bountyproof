@@ -1,0 +1,35 @@
+name: New class card
+description: Propose a bug class or stack that deserves its own card in reference/classes.
+labels: [class-card]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Card name
+      description: Lowercase with hyphens, like the existing ones (e.g. prototype-pollution).
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it needs its own card
+      description: Which leads it would route, and why no existing card covers them.
+    validations:
+      required: true
+  - type: textarea
+    id: signals
+    attributes:
+      label: Signals for the index
+      description: What in the recon or the case file should make an agent open it (headers, parameters, paths, responses).
+  - type: textarea
+    id: sources
+    attributes:
+      label: Public sources
+      description: Disclosed reports or write-ups, as https URLs. No copied report text.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Rules
+      options:
+        - label: No real program, company or target names; examples use target.example and attacker.example.
+          required: true

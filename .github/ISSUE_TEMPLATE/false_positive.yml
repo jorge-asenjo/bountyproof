@@ -1,0 +1,40 @@
+name: False positive (the judge let it through)
+description: The chain passed or reported something that isn't a real bug. These are the reports that matter most.
+labels: [false-positive]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Don't include real program names, targets, credentials or report text. Describe the shape of the
+        finding with example.com and placeholders. If it involves a live program, sanitize it first.
+  - type: input
+    id: class
+    attributes:
+      label: Bug class
+      description: The class card it was filed under (e.g. idor, ssrf, xss), or "none".
+    validations:
+      required: true
+  - type: textarea
+    id: claimed
+    attributes:
+      label: What the chain claimed
+      description: The finding as written (title and impact), sanitized.
+    validations:
+      required: true
+  - type: textarea
+    id: why-not
+    attributes:
+      label: Why it isn't a bug
+      description: What the triager (or you) found, e.g. "the data is already visible to that role", "the 200 has no foreign data", "lab only".
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What the judge saw
+      description: The judge's verdict line and the artifacts it cited (paths and what they show, not their contents).
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `bountyproof --version`, `claude --version` and the model.
