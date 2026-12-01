@@ -1,0 +1,36 @@
+name: Friction
+description: Something works but is slow, confusing or costs more than it should (setup, a phase, the judge, tokens).
+labels: [friction]
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Install or onboard
+        - Scope import or scope guard
+        - Recon
+        - Hunting or validation
+        - Judge
+        - Report and submit
+        - Radar
+        - Other harness (bountyproof install --harness)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What got in the way
+      description: What you tried, what happened, and how long or how many tokens it took.
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What would have helped
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `bountyproof --version`, `claude --version`, and your OS.
