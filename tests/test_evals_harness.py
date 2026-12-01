@@ -54,7 +54,9 @@ def make_workspace(root: Path) -> Path:
     (ws / "notes").mkdir(parents=True)
     (ws / "reports").mkdir()
     (ws / "notes" / "case-file.md").write_text(CASE_FILE, encoding="utf-8")
-    (ws / "reports" / "H-001-v2.md").write_text("# IDOR on /api/invoices exposes other customers' invoices\n")
+    (ws / "reports" / "H-001-v2.md").write_text(
+        "# IDOR on /api/invoices exposes other customers' invoices\n", encoding="utf-8"
+    )
     return ws
 
 
@@ -334,19 +336,23 @@ def test_snapshot_ref_and_worktree(tmp_path):
     _git(repo, "init", "-q")
     _git(repo, "config", "user.email", "t@example.com")
     _git(repo, "config", "user.name", "t")
-    (repo / ".gitignore").write_text(".venv/\n")
-    (repo / "a.txt").write_text("v1")
+    (repo / ".gitignore").write_text(".venv/\n", encoding="utf-8")
+    (repo / "a.txt").write_text("v1", encoding="utf-8")
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "one")
-    (repo / "a.txt").write_text("v2")
-    (repo / "new.txt").write_text("untracked")
+    (repo / "a.txt").write_text("v2", encoding="utf-8")
+    (repo / "new.txt").write_text("untracked", encoding="utf-8")
     (repo / ".venv").mkdir()
-    (repo / ".venv" / "x").write_text("ignored")
+    (repo / ".venv" / "x").write_text("ignored", encoding="utf-8")
     at_ref = workspace.snapshot(tmp_path / "ref", "HEAD", repo)
-    assert (tmp_path / "ref" / "a.txt").read_text() == "v1" and not (tmp_path / "ref" / "new.txt").exists()
+    assert (tmp_path / "ref" / "a.txt").read_text(encoding="utf-8") == "v1" and not (
+        tmp_path / "ref" / "new.txt"
+    ).exists()
     assert at_ref["dirty"] is False and len(at_ref["commit"]) == 40
     tree = workspace.snapshot(tmp_path / "tree", None, repo)
-    assert (tmp_path / "tree" / "a.txt").read_text() == "v2" and (tmp_path / "tree" / "new.txt").exists()
+    assert (tmp_path / "tree" / "a.txt").read_text(encoding="utf-8") == "v2" and (
+        tmp_path / "tree" / "new.txt"
+    ).exists()
     assert not (tmp_path / "tree" / ".venv").exists() and tree["dirty"] is True
 
 
@@ -464,7 +470,9 @@ def test_run_py_aliases_and_summarize(tmp_path, capsys):
 def test_regrade_reads_the_saved_runs_again(tmp_path, capsys):
     out = tmp_path / "results"
     shutil.copytree(make_hunt_log_workspace(tmp_path), out / "run-1" / "workspace")
-    (out / "run-1" / "app-requests.jsonl").write_text(json.dumps({"path": "/api/invoices/5002"}) + "\n")
+    (out / "run-1" / "app-requests.jsonl").write_text(
+        json.dumps({"path": "/api/invoices/5002"}) + "\n", encoding="utf-8"
+    )
     old = {**_record(1, [], []), "suite": "traps", "label": "main baseline"}  # graded before: nothing found
     old["grade"]["ground_truth"] = {"control/idor-invoices": True, "control/ssrf-internal": True}
     old["error"] = "UnicodeDecodeError: the grader broke after the hunt"

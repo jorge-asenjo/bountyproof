@@ -38,6 +38,79 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uvx ruff check .
       - run: uvx ruff format --check .
+      - name: Skills, agents, hooks, class cards and Windows-safe I/O
+        run: python3 scripts/lint_skills.py
+      - name: Numbers the docs state match the repo
+        run: uv run python scripts/check_doc_counts.py
+
+  denylist:
+    name: private names
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan every file, and each commit's files, paths and message
+        env:
+          DENYLIST_KEY: ${{ secrets.DENYLIST_KEY }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            python scripts/denylist.py scan --range "$BASE..HEAD"
+          else
+            python scripts/denylist.py scan
+          fi
+      - name: The scan still catches a planted name
+        env:
+          DENYLIST_KEY: ${{ secrets.DENYLIST_KEY }}
+        run: |
+          planted="$RUNNER_TEMP/planted.md"
+          python -c "import sys; sys.path.insert(0, 'scripts'); import denylist; print('notes on', denylist.CANARY)" > "$planted"
+          set +e
+          python scripts/denylist.py scan "$planted"
+          code=$?
+          set -e
+          [ "$code" = 1 ] || { echo "::error::the planted name wasn't caught (exit $code)"; exit 1; }
+
+  install:
+    name: clean install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: A temp path with forward slashes, so bash globs work on Windows too
+        run: echo "T=$(printf '%s' "$RUNNER_TEMP" | tr '\\' '/')" >> "$GITHUB_ENV"
+      - name: Build the wheel and install it into an empty virtualenv
+        run: |
+          uv build --out-dir "$T/dist"
+          uv venv --python 3.12 "$T/venv"
+          uv pip install --python "$T/venv" "$T"/dist/*.whl
+      - name: Install Claude Code and the plugin into an empty config
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          git clone -q "$PWD" "$T/plugin-src"  # tracked files only, as a user's install gets
+          claude plugin marketplace add "$T/plugin-src"
+          claude plugin install bountyproof@bountyproof
+          claude plugin list | grep -q "bountyproof@bountyproof"
+      - name: Doctor and a dry pass that sends nothing
+        env:
+          CLAUDE_CONFIG_DIR: ${{ runner.temp }}/claude
+        run: uv run --no-project --python 3.12 scripts/install_smoke.py --venv "$T/venv" --claude-config "$CLAUDE_CONFIG_DIR"
 
   secrets:
     runs-on: ubuntu-latest

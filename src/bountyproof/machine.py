@@ -102,7 +102,7 @@ def _ram_gb() -> float:
         elif sys.platform == "darwin":
             return int(_run(["sysctl", "-n", "hw.memsize"]) or 0) / 2**30
         else:
-            for line in Path("/proc/meminfo").read_text().splitlines():
+            for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
                 if line.startswith("MemTotal:"):
                     return int(line.split()[1]) / 2**20
     except (OSError, ValueError, AttributeError):

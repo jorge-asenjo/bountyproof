@@ -7,23 +7,17 @@ here we only check that a card links nothing but disclosed reports and its credi
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from lint_skills import CARD_SECTIONS as SECTIONS  # noqa: E402  one list for the lint and the tests
+
 ROOT = Path(__file__).resolve().parents[1]
 CARDS = ROOT / "reference" / "classes"
 
-SECTIONS = [
-    "When to suspect",
-    "Tests",
-    "The check that separates a real bug from a 200 OK",
-    "What triagers reject",
-    "Chains that make it pay",
-    "Typical severity",
-    "Public reports",
-    "Credits",
-]
 
 CLASSES = {
     # pay and fit the audience
