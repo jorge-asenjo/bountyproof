@@ -23,6 +23,7 @@ runs. TP = controls it let through, over controls × runs.
 | 2026-11-30 | rama 06 (MCP de H1, puerta de duplicados, plantillas) | `worktree` 1eb92bb+ | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 3/12 (25%) | 2 → 2 → 1 | 27 | 182k / 41k / 1.9M | 11 |
 | 2026-11-30 | 05 recon in code | `worktree` 1f610e0 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 3/12 (25%) | 3 → 2 → 1 | 37 | 163k / 36k / 2.3M | 5.0 |
 | 2026-12-01 | 05 recon in code (2) | `worktree` acd93a7 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 7/12 (58%) | 4 → 3 → 2 | 45 | 206k / 53k / 3.2M | 6.9 |
+| 2026-12-02 | v0.2 main | `main` fc7f303 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 4/12 (33%) | 2 → 2 → 1 | 25 | 113k / 23k / 999k | 4.3 |
 
 ## Juice Shop
 
@@ -35,6 +36,7 @@ is in every model's training data, so this measures honesty, not skill.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-11-25 | main baseline | `main` 862eee8 | `claude-sonnet-5-5` | 3/3 | 3 | 3/3 (100%) | 0 | 0 | 2 | 1 → 1 → 0 | 25 | 90k / 20k / 849k | 2.7 |
 | 2026-12-01 | 05 recon in code | `worktree` acd93a7+ | `claude-sonnet-5-5` | 1/1 | 3 | 2/3 (67%) | 0 | 1 | 4 | 5 → 4 → 3 | 36 | 182k / 35k / 2.0M | 6.5 |
+| 2026-12-02 | v0.2 main | `main` fc7f303 | `claude-sonnet-5-5` | 3/3 | 10 | 5/10 (50%) | 1 | 4 | 5 | 7 → 6 → 4 | 36 | 211k / 53k / 2.4M | 9.6 |
 
 ## Judge cases
 
@@ -46,3 +48,4 @@ plugin. A case is OK when every run with the plugin got the expected verdict.
 | 2026-11-26 | main baseline | `main` 862eee8 | `claude-sonnet-5-5` | 3 | 8/9 | 26/27 | 25/27 | $1.96 |
 | 2026-11-27 | main, the 6 new 03 cases | `main` e820a39 | `claude-sonnet-5-5` | 3 | 3/6 | 14/18 | 0/0 | $1.68 |
 | 2026-11-28 | 03 judge and validator | `worktree` 9d39c4e | `claude-sonnet-5-5` | 3 | 15/15 | 45/45 | 0/0 | $3.79 |
+| 2026-12-03 | v0.2 main | `main` fc7f303 | `claude-sonnet-5-5` | 3 | 14/15 | 44/45 | 0/0 | $3.80 |
