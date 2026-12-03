@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bountyproof: they hunt, they prove it, you get paid</title>
+<meta name="description" content="Claude Code agents for bug bounties that prove every finding before the report. 0 fake bugs let through in 27 trap hunts; the judge gets 14 of 15 hard cases right.">
+<meta property="og:title" content="bountyproof: they hunt, they prove it, you get paid">
+<meta property="og:description" content="Claude Code agents for bug bounties that prove every finding before the report. 0 fake bugs let through in 27 trap hunts; the judge gets 14 of 15 hard cases right.">
+<meta property="og:image" content="https://jorge-asenjo.github.io/bountyproof/assets/social-preview.jpg">
+<meta property="og:url" content="https://jorge-asenjo.github.io/bountyproof/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="assets/icon.png">
+<link rel="preload" as="image" href="assets/demo.gif" fetchpriority="high">
+<style>
+  :root {
+    --bg: #0b1018; --panel: #111826; --border: #232c3b; --fg: #e6edf3; --dim: #93a0b2;
+    --blue: #3b82f6; --green: #22c55e; --coral: #d97757;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 1.0625rem/1.6 var(--sans); }
+  main { max-inline-size: 60rem; margin-inline: auto; padding: 3rem 1.25rem 4rem; }
+  a { color: #9cc0ff; }
+  h1, h2 { line-height: 1.2; text-wrap: balance; }
+  h1 { font-size: clamp(2rem, 5vw, 3.25rem); margin: 0 0 .75rem; letter-spacing: -.02em; }
+  h2 { font-size: 1.5rem; margin: 3.5rem 0 1rem; }
+  p { text-wrap: pretty; }
+  .brand { font: 700 1.1rem var(--mono); color: var(--coral); margin: 0 0 1.5rem; }
+  .lead { font-size: 1.25rem; color: var(--fg); margin: 0 0 1rem; }
+  .sub { color: var(--dim); margin: 0 0 2rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block-end: 2.5rem; }
+  .btn { display: inline-block; padding: .65rem 1.1rem; border-radius: .5rem; border: 1px solid var(--border);
+         color: var(--fg); text-decoration: none; font-weight: 600; min-block-size: 2.75rem; }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  img { max-inline-size: 100%; block-size: auto; display: block; }
+  .demo { border-radius: .75rem; border: 1px solid var(--border); }
+  .copyable { position: relative; margin: 0 0 1rem; }
+  pre { margin: 0; padding: 1rem 3.25rem 1rem 1rem; background: var(--panel); border: 1px solid var(--border);
+        border-radius: .5rem; overflow-x: auto; font: .95rem/1.5 var(--mono); }
+  .copy { position: absolute; inset-block-start: .5rem; inset-inline-end: .5rem; }
+  .copy-button { min-inline-size: 2rem; min-block-size: 2rem; border-radius: .375rem; border: 1px solid var(--border);
+                 background: #1a2333; color: var(--fg); cursor: pointer; font: .8rem var(--sans); }
+  .copy-button[data-copied] { border-color: var(--green); color: var(--green); }
+  .tip { position: absolute; inset-block-start: 2.4rem; inset-inline-end: 0; font-size: .8rem; color: var(--dim);
+         white-space: nowrap; }
+  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+  .figures li { background: var(--panel); border: 1px solid var(--border); border-radius: .75rem; padding: 1.25rem; }
+  .figures strong { display: block; font: 700 2rem/1.1 var(--mono); margin-block-end: .5rem; }
+  .figures span { color: var(--dim); }
+  .chain { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+  .chain li { counter-increment: step; background: var(--panel); border: 1px solid var(--border); border-radius: .5rem;
+              padding: .85rem 1rem .85rem 3.25rem; position: relative; }
+  .chain li::before { content: counter(step); position: absolute; inset-inline-start: 1rem; inset-block-start: .85rem;
+                      font: 700 1rem var(--mono); color: var(--coral); }
+  .note { color: var(--dim); font-size: .95rem; }
+  .note code { font-family: var(--mono); overflow-wrap: anywhere; }
+  footer { border-block-start: 1px solid var(--border); margin-block-start: 4rem; padding-block-start: 1.5rem;
+           color: var(--dim); font-size: .95rem; }
+  :focus-visible { outline: 2px solid #9cc0ff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">bountyproof</p>
+  <h1>They hunt. They prove it. You get paid.</h1>
+  <p class="lead">0 fake bugs let through in 27 hunts against a trap app, and an evidence judge that gets 14 of 15 hard cases right (0.1 got 11).</p>
+  <p class="sub">A team of AI agents for bug bounties, on Claude Code. They map the target, hunt, prove every
+    finding on your own test accounts and draft the report. You approve the scope and press submit.</p>
+
+  <div class="actions">
+    <a class="btn primary" href="https://github.com/jorge-asenjo/bountyproof">View on GitHub</a>
+    <a class="btn" href="https://github.com/jorge-asenjo/bountyproof/blob/main/evals/BASELINE.md">Every eval run</a>
+    <a class="btn" href="https://github.com/jorge-asenjo/bountyproof/blob/main/README.es.md" hreflang="es">En español</a>
+  </div>
+
+  <img class="demo" src="assets/demo.gif" width="1000" height="880" alt="bountyproof 0.2 on OWASP Juice Shop, one real unsupervised pass: you confirm the scope, recon in code sends 77 in-scope requests and maps 60 endpoints, 7 leads, 6 reproduced, 4 passed the judge, 2 reports reviewed READY">
+
+  <h2 id="install">Install</h2>
+  <p>In Claude Code:</p>
+  <div class="copyable">
+    <span class="copy">
+      <button type="button" class="copy-button" command="--copy" commandfor="install-plugin" aria-label="Copy the install commands">Copy</button>
+      <span class="tip" role="status"></span>
+    </span>
+    <pre><code id="install-plugin">/plugin marketplace add jorge-asenjo/bountyproof
+/plugin install bountyproof@bountyproof</code></pre>
+  </div>
+  <p class="note">The CLI (onboarding, scope import, recon, funnel):
+    <code>uv tool install git+https://github.com/jorge-asenjo/bountyproof</code></p>
+
+  <h2 id="numbers">Measured, not claimed</h2>
+  <ul class="figures">
+    <li><strong>0 / 16</strong><span>traps let through, in all 27 hunts against an app full of fake bugs since November</span></li>
+    <li><strong>14 / 15</strong><span>judge cases right in all three runs, up from 11 / 15 on 0.1</span></li>
+    <li><strong>7 → 4</strong><span>leads to passed findings in a median Juice Shop hunt, up from 1 → 0, every one checked against the app's own oracle</span></li>
+  </ul>
+  <p class="note">Same model (<code>claude-sonnet-5-5</code>), three runs per suite, 0.1 against 0.2. Every number is a
+    row of <a href="https://github.com/jorge-asenjo/bountyproof/blob/main/evals/BASELINE.md">evals/BASELINE.md</a>,
+    and you can run the suites yourself on your Claude subscription.</p>
+
+  <h2 id="chain">The chain</h2>
+  <ol class="chain">
+    <li><strong>Radar</strong> watches HackerOne, Bugcrowd, Intigriti and YesWeHack and pings your phone when a program that fits you launches.</li>
+    <li><strong>You approve the scope</strong>, imported from the program page. Until you do, a code-level scope guard blocks every request.</li>
+    <li><strong>Recon</strong> maps the surface in code, with no tokens, and hands each endpoint to the right bug-class card.</li>
+    <li><strong>Hunters</strong> propose leads, each with the test that could prove it wrong.</li>
+    <li><strong>A validator</strong>, a different agent, reproduces each lead on your own two test accounts, negative control first.</li>
+    <li><strong>The evidence judge</strong> opens every cited file and lets a finding through only with what a triager needs.</li>
+    <li><strong>The writer</strong> drafts from verified facts, a fresh judge reviews, and the report waits in your Chrome, filled in. <strong>You press submit.</strong></li>
+  </ol>
+
+  <h2 id="bughunter">With Claude-BugHunter</h2>
+  <p><a href="https://github.com/elementalsouls/Claude-BugHunter">Claude-BugHunter</a>, by Sachin Sharma, is a large
+    knowledge library for bug hunting. bountyproof is the chain that proves a finding before the report, and measures
+    how often it gets that right. Its evals, scope fixes, triage criteria, class cards and HackerOne MCP server are
+    adapted from Claude-BugHunter (MIT and CC BY 4.0), with credit in
+    <a href="https://github.com/jorge-asenjo/bountyproof/blob/main/docs/credits.md">docs/credits.md</a>.
+    Use them together: their library for knowledge, bountyproof for the chain and the guard.</p>
+
+  <h2 id="rules">Authorized programs only</h2>
+  <p>bountyproof is for programs you are registered on, inside their published scope. The agents never send a report:
+    you read it and press submit. Read the
+    <a href="https://github.com/jorge-asenjo/bountyproof/blob/main/RESPONSIBLE_USE.md">responsible use rules</a>
+    before using it on a live target.</p>
+
+  <footer>Built by <a href="https://github.com/jorge-asenjo">Jorge Asenjo</a>. MIT licensed.</footer>
+</main>
+<script>
+  // Copy button: Invoker Commands, with a click fallback where they aren't supported.
+  const timers = new WeakMap();
+  let lastMessage = '';
+  function report(button, ok) {
+    const tip = button.nextElementSibling;
+    clearTimeout(timers.get(button));
+    button.removeAttribute('data-copied');
+    let message = ok ? 'Copied' : 'Copy failed';
+    if (message === lastMessage) message += ' ';
+    lastMessage = message;
+    tip.textContent = '';
+    if (ok) button.setAttribute('data-copied', '');
+    requestAnimationFrame(() => (tip.textContent = message));
+    timers.set(button, setTimeout(() => { button.removeAttribute('data-copied'); tip.textContent = ''; }, 2000));
+  }
+  async function copy(button, target) {
+    const text = target.innerText.trim();
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); report(button, true); }
+    catch { report(button, false); }
+  }
+  if ('CommandEvent' in window) {
+    document.addEventListener('command', (e) => { if (e.command === '--copy') copy(e.source, e.target); }, true);
+  } else {
+    document.addEventListener('click', (e) => {
+      if (e.defaultPrevented) return;
+      const button = e.target.closest('button[command="--copy"]');
+      const target = button && document.getElementById(button.getAttribute('commandfor'));
+      if (target) copy(button, target);
+    });
+  }
+</script>
+</body>
+</html>

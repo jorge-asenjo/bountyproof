@@ -35,35 +35,33 @@
 <body>
 <div class="wrap"><div class="term">
   <div class="bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-    <span class="ttl">bountyproof — demo lab (OWASP Juice Shop, localhost)</span></div>
+    <span class="ttl">bountyproof 0.2 — one unsupervised pass on OWASP Juice Shop (localhost)</span></div>
   <div class="body" id="body"></div>
 </div></div>
 <script>
 const L = [
-  ['$ ','prompt','bountyproof onboard'],
-  ['  Windows 11 · 22 cores · 32 GB · docker, adb, jadx','dim',''],
-  ['  ready   Web apps and APIs          ready   Android apps','ok',''],
-  ['  Saved ~/.bountyproof/profile.json','dim',''],
-  ['','',''],
-  ['$ ','prompt','bountyproof start "Juice Shop Lab" --url http://localhost:3000'],
-  ['  Created ./bounties/juice-shop-lab-hackerone','dim',''],
-  ['','',''],
   ['$ ','prompt','bountyproof scope confirm'],
   ['  ✓ you approved the scope — the agents cannot','ok',''],
   ['','',''],
+  ['$ ','prompt','bountyproof recon'],
+  ['  77 requests · all in scope · GET/HEAD only · 0 tokens','dim',''],
+  ['  60 endpoints mapped to class cards · 14 HIGH','dim',''],
+  ['  28 third-party hosts in the JS, never requested','dim',''],
+  ['','',''],
   ['> ','slash','/bountyproof:hunt'],
-  ['  ● recon       attack surface mapped','accent',''],
-  ['  ● discover    22 leads proposed','accent',''],
-  ['  ● validate    17 confirmed · 2 did not reproduce','accent',''],
-  ['  ● judge       16 passed · overclaims trimmed','coral',''],
-  ['  ● report      14 drafted · H-001 reviewed READY','accent',''],
+  ['  ● discover    7 leads proposed','accent',''],
+  ['  ● validate    6 reproduced on your 2 test accounts','accent',''],
+  ['  ● judge       4 passed · 2 sent back for proof','coral',''],
+  ['  ● report      2 drafted · reviewed READY','accent',''],
+  ['  ● guard       3 commands denied','accent',''],
   ['','',''],
   ['$ ','prompt','bountyproof funnel'],
-  ['  hypotheses proposed   22  ██████████████████████████████','barblue',''],
-  ['  validated             17  ███████████████████████','barblue',''],
-  ['  passed the judge      16  ██████████████████████','barcoral',''],
+  ['  hypotheses proposed    7  ██████████████████████████████','barblue',''],
+  ['  validated              6  ██████████████████████████','barblue',''],
+  ['  passed the judge       4  █████████████████','barcoral',''],
   ['','',''],
-  ['  reports/H-001-v2.md   READY','ready',''],
+  ['  reports/H-003-v2.md   READY','ready',''],
+  ['  reports/H-004-v2.md   READY','ready',''],
   ['','',''],
   ['  They hunt. They prove it. You get paid.','headline',''],
 ];
