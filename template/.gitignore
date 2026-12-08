@@ -11,3 +11,7 @@ notes/egress-log.jsonl
 
 # Test account credentials.
 notes/accounts.md
+
+# White-box clones of the target's repos. Each has its own .git; without this the first
+# `git add -A` records them as embedded repositories (gitlinks).
+source/*/
