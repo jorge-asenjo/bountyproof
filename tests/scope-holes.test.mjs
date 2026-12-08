@@ -166,6 +166,24 @@ test('rules: an out-of-scope rule written like the program page still denies', (
   }
 });
 
+test('rules: a comment, a note or a path after the rule never widens the scope', () => {
+  // Claude-BugHunter #270 (a CIDR with a "# comment" was skipped and let traffic through), #277 (a rule
+  // with a note after it, or an @ in its path) and #259 (host/** as an exclusion kept the host in scope)
+  const hosts = ['https://legacy.api.example.com/', 'http://203.0.113.9/'];
+  for (const rule of ['legacy.api.example.com (internal portal)', '203.0.113.9 # lab', '203.0.113.0/28 # staging']) {
+    const scope = { ...BASE, outOfScope: ['admin.example.com', rule] };
+    for (const url of hosts) assert.equal(decision(curl(url), scope), 'deny', `${rule}: ${url}`);
+  }
+  const commented = { ...BASE, inScope: [...BASE.inScope, '10.9.0.0/16 # lab'] };
+  assert.equal(decision(curl('http://10.9.1.1/'), commented), 'deny');
+  for (const rule of ['legacy.api.example.com/**', 'https://legacy.api.example.com/admin/**',
+    'https://legacy.api.example.com/@app.example.com']) {
+    const scope = { ...BASE, outOfScope: ['admin.example.com', rule] };
+    assert.equal(decision(curl('https://legacy.api.example.com/'), scope), 'deny', rule);
+    assert.equal(decision(curl('https://v1.api.example.com/'), scope), 'allow', rule);
+  }
+});
+
 test('rules: wildcard depth', () => {
   assert.equal(decision(curl('https://a.b.api.example.com/')), 'allow'); // any depth below
   assert.equal(decision(curl('https://api.example.com/')), 'deny'); // the apex isn't included
