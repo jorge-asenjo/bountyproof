@@ -379,3 +379,32 @@ def test_plugin_registers_the_server_without_secrets():
     assert options["hackerone_api_token"]["sensitive"] is True
     assert not any(o.get("required") for o in options.values())
     assert all(o.get("default") == "" for o in options.values())
+
+
+def _scope_page(nodes, total, cursor=None):
+    info = {"hasNextPage": cursor is not None, "endCursor": cursor}
+    scopes = {"total_count": total, "pageInfo": info, "nodes": nodes}
+    return {"data": {"team": {"handle": "acme", "name": "Acme", "policy": "p", "structured_scopes": scopes}}}
+
+
+def _asset(name, eligible=True):
+    return {"asset_type": "URL", "asset_identifier": name, "eligible_for_submission": eligible}
+
+
+def test_get_program_scope_follows_the_cursor():
+    # A big program: its out-of-scope rules come back on the last page (Claude-BugHunter #304).
+    first = _scope_page([_asset(f"a{i}.target.example") for i in range(100)], 101, cursor="Y3Vyc29yMTAw")
+    last = _scope_page([_asset("legacy.target.example", eligible=False)], 101)
+    rec = Recorder(first, last)
+    with patch.object(h1.urllib.request, "urlopen", rec):
+        out = h1.get_program_scope({"program": "acme"})
+    assert len(rec.requests) == 2
+    assert 'after: "Y3Vyc29yMTAw"' in rec.query and "policy" not in rec.query
+    assert (out["scope_total"], out["scope_returned"]) == (101, 101) and "warning" not in out
+    assert [s["asset_identifier"] for s in out["out_of_scope"]] == ["legacy.target.example"]
+
+
+def test_get_program_scope_warns_when_assets_are_missing():
+    with patch.object(h1.urllib.request, "urlopen", Recorder(_scope_page([_asset("app.target.example")], 34))):
+        out = h1.get_program_scope({"program": "acme"})
+    assert out["scope_returned"] == 1 and "Only 1 of 34" in out["warning"]
