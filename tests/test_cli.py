@@ -1,5 +1,7 @@
 import io
 import json
+import shutil
+import subprocess
 
 import pytest
 from conftest import SCOPE, needs_node
@@ -38,6 +40,24 @@ def test_whitebox_workspace_layout(make_ws):
     assert "WHITE-BOX" in (ws / "CLAUDE.md").read_text(encoding="utf-8")
     assert (ws / "docker" / "docker-compose.yml").is_file()
     assert (ws / "source").is_dir()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
+def test_whitebox_clones_are_ignored_not_embedded(tmp_path):
+    ws = workspace.create(workspace.Engagement("Acme Corp", "hackerone", "whitebox"), tmp_path)
+    clone = ws / "source" / "app"
+    clone.mkdir()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run([*git, "init", "-q"], cwd=clone, check=True)
+    (clone / "Main.java").write_text("class Main {}\n", encoding="utf-8")
+    subprocess.run([*git, "add", "-A"], cwd=clone, check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "x"], cwd=clone, check=True)
+
+    run = {"cwd": ws, "capture_output": True, "text": True, "encoding": "utf-8", "check": True}
+    added = subprocess.run([*git, "add", "-A"], **run)
+    assert "embedded git repository" not in added.stderr
+    staged = subprocess.run(["git", "ls-files", "--stage"], **run)
+    assert "source/" not in staged.stdout and " 160000 " not in f" {staged.stdout}"
 
 
 def test_existing_workspace_is_refused(make_ws, tmp_path):
