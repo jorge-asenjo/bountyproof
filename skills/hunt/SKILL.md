@@ -1,6 +1,6 @@
 ---
 description: "Autonomous end-to-end hunt - recon, discover, validate, judge, then draft/clarity/review every finding the judge passes; stops only at the two human gates (confirm scope, press submit)."
-argument-hint: "[program URL]"
+argument-hint: "[program URL] [--shards N] [--discoverer-model haiku|sonnet|opus|inherit]"
 disable-model-invocation: true
 ---
 
@@ -31,8 +31,11 @@ human gates below. This is the one-command version of running `/bountyproof:reco
 5. **Recon** - follow `prompts/01-recon.md` (workspace, else `${CLAUDE_PLUGIN_ROOT}/prompts/01-recon.md`).
    Step 1 is code: `bountyproof recon` (or `python "${CLAUDE_PLUGIN_ROOT}/scripts/bountyproof.py" recon`).
    Fan out read-only subagents on a large surface. Output -> `notes/attack-surface.md`.
-6. **Discover** - follow `prompts/02-static-analysis.md`. Spawn one `bountyproof:discoverer` agent per
-   shard (shard by artifact + trust boundary), all in one message. Discoverers are read-only and never
+6. **Discover** - follow `prompts/02-static-analysis.md`. First the budget (its step 0): `Max shards` and
+   `Discoverer model` from `## Hunt budget` in `STRATEGY.md`, or `--shards` / `--discoverer-model` from
+   the arguments; run `bountyproof estimate` with them and show the result before spawning anyone.
+   Spawn one `bountyproof:discoverer` agent per shard (shard by artifact + trust boundary, no more
+   than `Max shards`), all in one message, with the discoverer model. Discoverers are read-only and never
    confirm their own leads. Write the shard plan to `notes/dossiers/_shards.md` before spawning, and
    save each dossier to `notes/dossiers/<slug>.md` the moment it arrives, before anything else; then
    collect hypotheses + dossiers into `notes/case-file.md`.
@@ -72,6 +75,8 @@ human gates below. This is the one-command version of running `/bountyproof:reco
     (for a `needs_validation` item, its one missing fact).
 
 ## Throughout
+- Models per role: discoverers run on the budget's `Discoverer model` (Sonnet by default); the
+  validator and the judge run on this session's model, so start the hunt on the best one you have.
 - Shared memory is `notes/case-file.md`, not this chat. Write a canonical summary there between phases.
 - Discovery, validation and judging stay separate roles: never let one agent confirm its own finding;
   always a fresh judge.

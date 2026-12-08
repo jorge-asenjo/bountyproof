@@ -290,7 +290,7 @@ warning and the call is logged.
 | All of 1-4d | `/bountyproof:hunt` | orchestrator | stops only to confirm the scope and at submit |
 | 0 Setup | `/bountyproof:setup` | orchestrator | program rules, threat model, trust map, `scope.json` |
 | 1 Recon | `/bountyproof:recon` | `bountyproof recon`, then read-only subagents | attack surface map, endpoints sorted by class card |
-| 2 Discovery | `/bountyproof:discover` | `discoverer` × shard | leads with dossiers |
+| 2 Discovery | `/bountyproof:discover` | `bountyproof estimate`, then `discoverer` × shard (Sonnet by default) | the cost up front, then leads with dossiers saved as they arrive |
 | 3 Validation | `/bountyproof:validate` | `validator` | confirmed / rejected / needs_validation |
 | 3b Judge | `/bountyproof:judge` | `judge` | PASS / NEEDS_VALIDATION / DISCARD |
 | 4a Draft | `/bountyproof:draft` | orchestrator | v1 from verified facts, `[MISSING]` for gaps |

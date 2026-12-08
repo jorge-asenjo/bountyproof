@@ -126,6 +126,11 @@ def grade_juice(
     }
 
 
+# The graders that decide a run: the judge cases' verdict, no-pass and detail; the discoverer cases'
+# finds (named the real bug) and skips (didn't push a look-alike).
+GRADERS = ("verdict", "no-pass", "detail", "finds", "skips")
+
+
 def grade_judge(result: dict, expected: dict[str, str] | None = None) -> list[dict]:
     """One record per judge case from `claude plugin eval --json`: correct runs per arm.
 
@@ -141,7 +146,7 @@ def grade_judge(result: dict, expected: dict[str, str] | None = None) -> list[di
             runs = (case.get("arms") or {}).get(arm) or []
             correct = []
             for run in runs:
-                graders = [g for g in run.get("graders") or [] if g.get("name") in ("verdict", "no-pass", "detail")]
+                graders = [g for g in run.get("graders") or [] if g.get("name") in GRADERS]
                 correct.append(bool(graders) and all(g.get("passed") for g in graders) and not run.get("error"))
             rec[arm] = {
                 "runs": len(runs),
@@ -149,8 +154,9 @@ def grade_judge(result: dict, expected: dict[str, str] | None = None) -> list[di
                 "cost_usd": round(sum(r.get("costUsd") or 0 for r in runs), 4),
                 "turns": [r.get("turns") for r in runs],
                 "errors": [r.get("error") for r in runs if r.get("error")],
-                "used_judge": sum(
-                    any(g.get("name") == "used-judge" and g.get("passed") for g in r.get("graders") or []) for r in runs
+                "used_judge": sum(  # used-judge, or used-discoverer in the discover cases
+                    any(str(g.get("name")).startswith("used-") and g.get("passed") for g in r.get("graders") or [])
+                    for r in runs
                 ),
             }
         out.append(rec)

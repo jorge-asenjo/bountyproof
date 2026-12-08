@@ -14,6 +14,15 @@
 | AI clause | TO FILL: `AI: allowed` / `AI: disclosure required` / `AI: restricted` (Phase 0 step 2b) |
 | Consequence level | TO FILL: `normal` / `HIGH-CONSEQUENCE` (payments, banking, health, energy) |
 
+## Hunt budget
+Read by the hunt before discovery (`bountyproof estimate` shows what they cost on this source). The
+validator and the judge run on the session's model: start the hunt on your best one.
+- Discoverer model: sonnet
+- Max shards: 4
+
+`Discoverer model` is `haiku`, `sonnet`, `opus` or `inherit` (the session's model). `Max shards` is 1 to 8.
+`/bountyproof:hunt --shards N --discoverer-model M` overrides both for one run.
+
 ## Scope
 | Asset | Type | Notes |
 |-------|------|-------|

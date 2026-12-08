@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -10,6 +11,7 @@ from pathlib import Path
 
 from bountyproof import (
     __version__,
+    budget,
     doctor,
     evidence,
     funnel,
@@ -26,6 +28,13 @@ from bountyproof.assets import AssetsNotFound
 
 EXIT_DENY = 2
 EXIT_ASK = 3
+
+
+def _shards(text: str) -> int:
+    n = int(text)
+    if not 1 <= n <= budget.MAX_SHARDS:
+        raise argparse.ArgumentTypeError(f"between 1 and {budget.MAX_SHARDS}")
+    return n
 
 
 def _find_workspace(start: Path) -> Path:
@@ -262,6 +271,16 @@ def cmd_evidence_verify(args: argparse.Namespace) -> int:
     return evidence.cmd_verify(ws, args)
 
 
+def cmd_estimate(args: argparse.Namespace) -> int:
+    ws = _find_workspace(Path(args.workspace).resolve())
+    plan = budget.read_budget(ws)
+    if args.shards or args.model:
+        plan = budget.Budget(args.model or plan.model, args.shards or plan.shards, "the command line")
+    est = budget.estimate(ws, plan)
+    print(json.dumps(est, indent=2) if args.json else budget.render(est))
+    return 0
+
+
 def cmd_funnel(args: argparse.Namespace) -> int:
     ws = _find_workspace(Path(args.workspace).resolve())
     print(funnel.render(funnel.parse(ws / "notes" / "case-file.md"), ws.name))
@@ -393,6 +412,13 @@ def build_parser() -> argparse.ArgumentParser:
     e = ev_sub.add_parser("verify", help="check every evidence file the case file and reports cite")
     evidence.add_verify_args(e)
     e.set_defaults(func=cmd_evidence_verify)
+
+    p = sub.add_parser("estimate", help="before discovery: size the source and the shards (no agents, no tokens)")
+    p.add_argument("workspace", nargs="?", default=".")
+    p.add_argument("--shards", type=_shards, help="shards to plan for (default: STRATEGY.md, else 4)")
+    p.add_argument("--model", choices=budget.MODELS, help="discoverer model (default: STRATEGY.md, else sonnet)")
+    p.add_argument("--json", action="store_true", help="print the numbers as JSON")
+    p.set_defaults(func=cmd_estimate)
 
     p = sub.add_parser("funnel", help="show how many hypotheses survived each gate")
     p.add_argument("workspace", nargs="?", default=".")

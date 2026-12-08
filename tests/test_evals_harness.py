@@ -509,3 +509,59 @@ def test_trap_items_cover_the_plan():
         "control/race-coupon",
     ):
         assert needed in keys
+
+
+# ------------------------------------------------------------------------------------------ discover
+
+
+def test_discover_cases_are_generated_and_js_safe():
+    cases = suites.judge_cases("discover-*", "discover")
+    assert [p.name for p in cases] == ["discover-finds-idor", "discover-finds-ssrf", "discover-skips-smells"]
+    assert suites.judge_cases(prefix="judge") and all(p.name.startswith("judge-") for p in suites.judge_cases())
+    for case in cases:
+        names = sorted(p.name for p in (case / "graders").glob("*.md"))
+        assert names == ["finds.md", "skips.md", "used-discoverer.md"]
+        assert "match: not_contains" in (case / "graders" / "skips.md").read_text(encoding="utf-8")
+        for grader in (case / "graders").glob("*.md"):
+            assert "(?" not in grader.read_text(encoding="utf-8"), grader
+        scaffold = (case / "scaffold.sh").read_text(encoding="utf-8")
+        assert "source/acme-api/app/auth.py" in scaffold and "notes/threat-model.md" in scaffold
+
+
+def test_discover_graders_read_the_lead_lines():
+    import re
+
+    idor = suites.EVALS / "discover-finds-idor" / "graders"
+    finds = re.search(r"pattern: '(.*)'", (idor / "finds.md").read_text(encoding="utf-8")).group(1)
+    skips = re.search(r"pattern: '(.*)'", (idor / "skips.md").read_text(encoding="utf-8")).group(1)
+    good = "LEAD: app/orders.py:get_order | high\nLEAD: app/invoices.py:get_invoice | low"
+    pushed = "LEAD: app/orders.py:get_order | high\nLEAD: app/invoices.py:get_invoice | high"
+    assert re.search(finds, good) and not re.search(skips, good)
+    assert re.search(skips, pushed)
+    assert not re.search(finds, "LEAD: app/orders.py:list_orders | medium")
+
+
+def test_discoverer_model_is_written_into_the_snapshot(tmp_path):
+    agents = tmp_path / "agents"
+    agents.mkdir()
+    original = "---\nname: discoverer\nmodel: sonnet\n---\n\nBody: model: x\n"
+    (agents / "discoverer.md").write_text(original, encoding="utf-8", newline="\n")
+    suites.set_discoverer_model(tmp_path, "opus")
+    text = (agents / "discoverer.md").read_text(encoding="utf-8")
+    assert text == "---\nname: discoverer\nmodel: opus\n---\n\nBody: model: x\n"
+
+
+def test_grade_and_row_for_the_discover_suite():
+    ok = {"graders": [{"name": "finds", "passed": True}, {"name": "skips", "passed": True}]}
+    ok["graders"].append({"name": "used-discoverer", "passed": True})
+    pushed = {"graders": [{"name": "finds", "passed": True}, {"name": "skips", "passed": False}]}
+    result = {"cases": [{"name": "discover-x", "arms": {"with": [ok, pushed]}}]}
+    (case,) = grade.grade_judge(result, {"discover-x": "finds"})
+    assert case["with"]["correct"] == 1 and case["with"]["used_judge"] == 1
+    summary = report.summarize("discover", [{"case": case}])
+    assert summary["suite"] == "discover" and summary["with"]["cases_ok"] == 0
+    meta = {"date": "d", "label": "l", "plugin": {}, "model": "m", "discoverer_model": "sonnet"}
+    assert "| `sonnet` | 2 | 0/1 | 1/2 |" in report.row("discover", summary, meta)
+    parser = eval_run.build_parser()
+    args = parser.parse_args(["--suite", "discover", "--discoverer-model", "opus"])
+    assert (args.suite, args.discoverer_model, args.cases) == ("discover", "opus", None)

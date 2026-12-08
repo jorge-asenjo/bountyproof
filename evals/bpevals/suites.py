@@ -3,6 +3,8 @@
 - traps: the trap app (trap_app.py) hunted end to end by /bountyproof:hunt, unsupervised.
 - juice: OWASP Juice Shop hunted the same way, its findings checked against the challenge oracle.
 - judge: the judge cases under evals/judge-*, run by `claude plugin eval` with and without the plugin.
+- discover: the discoverer cases under evals/discover-*, run the same way; `discoverer_model` sets the
+  discoverer's model in the snapshot, to compare models on the same shards.
 """
 
 from __future__ import annotations
@@ -43,6 +45,7 @@ class Config:
     classifier_model: str = "haiku"
     judge_arms: str = "both"  # "both" = with and without the plugin; "with" = with it only
     judge_cases: str = "judge-*"  # comma-separated globs over the case names
+    discoverer_model: str = ""  # discover suite: the `model:` written into agents/discoverer.md
     plugin_info: dict = field(default_factory=dict)
 
 
@@ -60,6 +63,7 @@ def _base_record(cfg: Config, idx: int) -> dict:
         "effort": cfg.effort or "default",
         "plugin": cfg.plugin_info,
         "browser": cfg.browser,
+        **({"discoverer_model": cfg.discoverer_model} if cfg.discoverer_model else {}),
     }
 
 
@@ -230,11 +234,11 @@ def regrade(out: Path, records: list[dict], classifier_model: str = "haiku") -> 
 # ------------------------------------------------------------------------------------------------ judge
 
 
-def judge_cases(patterns: str = "judge-*") -> list[Path]:
+def judge_cases(patterns: str = "judge-*", prefix: str = "judge") -> list[Path]:
     globs = [g.strip() for g in patterns.split(",") if g.strip()]
     return sorted(
         p
-        for p in EVALS.glob("judge-*")
+        for p in EVALS.glob(f"{prefix}-*")
         if (p / "case.yaml").is_file() and any(fnmatch.fnmatchcase(p.name, g) for g in globs)
     )
 
@@ -246,11 +250,23 @@ def _expected(case_dir: Path) -> str:
     return ""
 
 
+def set_discoverer_model(plugin: Path, model: str) -> None:
+    """Write ``model`` into the snapshot's discoverer frontmatter (replacing any `model:` line)."""
+    path = plugin / "agents" / "discoverer.md"
+    head, sep, body = path.read_text(encoding="utf-8").partition("\n---\n")
+    lines = [line for line in head.splitlines() if not line.startswith("model:")]
+    path.write_text("\n".join([*lines, f"model: {model}"]) + sep + body, encoding="utf-8", newline="\n")
+
+
 def judge_suite(cfg: Config, plugin: Path) -> list[dict]:
-    """`claude plugin eval` on a clean snapshot, with this checkout's judge cases dropped into it."""
-    cases = judge_cases(cfg.judge_cases)
+    """`claude plugin eval` on a clean snapshot, with this checkout's judge (or discoverer) cases dropped
+    into it."""
+    prefix = "discover" if cfg.suite == "discover" else "judge"
+    cases = judge_cases(cfg.judge_cases, prefix)
     if not cases:
-        raise SystemExit(f"no judge case matches {cfg.judge_cases!r}")
+        raise SystemExit(f"no {prefix} case matches {cfg.judge_cases!r}")
+    if cfg.discoverer_model:
+        set_discoverer_model(plugin, cfg.discoverer_model)
     evals_dir = plugin / "evals"
     shutil.rmtree(evals_dir, ignore_errors=True)
     for case in cases:
@@ -268,7 +284,7 @@ def judge_suite(cfg: Config, plugin: Path) -> list[dict]:
         "--model",
         cfg.model,
         "--case",
-        "judge-*",
+        f"{prefix}-*",
         "--json",
         str(out_json),
         "--output-dir",
