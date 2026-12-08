@@ -49,3 +49,13 @@ plugin. A case is OK when every run with the plugin got the expected verdict.
 | 2026-11-27 | main, the 6 new 03 cases | `main` e820a39 | `claude-sonnet-5-5` | 3 | 3/6 | 14/18 | 0/0 | $1.68 |
 | 2026-11-28 | 03 judge and validator | `worktree` 9d39c4e | `claude-sonnet-5-5` | 3 | 15/15 | 45/45 | 0/0 | $3.79 |
 | 2026-12-03 | v0.2 main | `main` fc7f303 | `claude-sonnet-5-5` | 3 | 14/15 | 44/45 | 0/0 | $3.80 |
+
+## Discoverer cases
+
+One `bountyproof:discoverer` on a fictional shard with one real bug and look-alikes (`evals/discover-*`),
+through `claude plugin eval`. A run is correct when it names the real bug and doesn't push a look-alike
+(at high confidence; in `discover-skips-smells`, at all). Model runs the session; the discoverer runs on
+its own model, to check that a cheaper one finds as much.
+
+| Date | Label | Plugin | Model | Discoverer | Runs per case | Cases OK | Correct runs | Cost |
+|---|---|---|---|---|---|---|---|---|

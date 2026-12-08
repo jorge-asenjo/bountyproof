@@ -21,10 +21,20 @@ Systematic review. Output: **hypotheses with evidence dossiers** in `notes/case-
    *best benign alternative explanation* and a *minimal falsifiable test*.
 5. **Selective retrieval, not context dumping.** Navigate with search and targeted reads.
 
+## Step 0: the budget
+
+Discovery is where a white-box hunt spends most of its tokens. Read `## Hunt budget` in `STRATEGY.md`
+(`Discoverer model`, `Max shards`; the hunt's `--discoverer-model` and `--shards` arguments override
+them), then run `bountyproof estimate` (or `python "${CLAUDE_PLUGIN_ROOT}/scripts/bountyproof.py"
+estimate`) with the same values. Show its output, and copy it to the top of `notes/dossiers/_shards.md`.
+It measures the source in code, without tokens. On a `large` estimate, shard only the UNTRUSTED
+components of the threat model.
+
 ## Step 1: shard the attack surface
 
-From `notes/attack-surface.md` + `notes/threat-model.md`, define 4-6 shards by artifact/boundary,
-adapted to THIS target. Typical shards for a web app:
+From `notes/attack-surface.md` + `notes/threat-model.md`, define shards by artifact/boundary, adapted to
+THIS target: **no more than `Max shards`** (default 4). If the surface asks for more, merge the least
+promising ones or leave them for a later pass, and say which. Typical shards for a web app:
 - Actor/tenant resolution from request → storage.
 - Server-side authorization checks; identity and role-change operations.
 - Outbound fetchers, webhooks, proxies, renderers, parsers.
@@ -43,7 +53,9 @@ already exists from a cut run, keep its slugs and spawn only the shards that hav
 
 **A) Claude subagents (default).** Spawn one `bountyproof:discoverer` agent per shard, all in ONE
 message so they run concurrently. Give each: the shard, the threat model, and the static auditor
-prompt from `reference/worker-prompts.md` (section B). The discoverer is read-only and returns
+prompt from `reference/worker-prompts.md` (section B). The discoverer runs on Sonnet by default
+(`agents/discoverer.md`); if the budget names another `Discoverer model`, pass it as the agent's
+`model` (`inherit` = leave it out and use this session's). The discoverer is read-only and returns
 **candidates only**. For a large deterministic fan-out (many shards, or find → verify pipelines),
 drive a `Workflow` instead.
 

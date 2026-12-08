@@ -66,8 +66,8 @@ def _hunt_stats(ok: list[dict]) -> dict:
 
 
 def summarize(suite: str, records: list[dict]) -> dict:
-    if suite == "judge":
-        return _summarize_judge(records)
+    if suite in ("judge", "discover"):
+        return _summarize_judge(records, suite)
     # A hunt cut short by an API error (the plan's limit) measured nothing: it is an error, not a run.
     api = [r for r in records if str((r.get("agent") or {}).get("error", "")).startswith("API error")]
     ok = [r for r in records if "grade" in r and r not in api]
@@ -108,11 +108,11 @@ def summarize(suite: str, records: list[dict]) -> dict:
     return out
 
 
-def _summarize_judge(records: list[dict]) -> dict:
+def _summarize_judge(records: list[dict], suite: str = "judge") -> dict:
     cases = [r["case"] for r in records if "case" in r]
     errors = [r.get("error") for r in records if r.get("error")]
     errors += [f"{c['case']} ({arm}): {e}" for c in cases for arm in ("with", "without") for e in c[arm]["errors"]]
-    out = {"suite": "judge", "cases": len(cases), "errors": errors}  # a plan limit mid-suite is not a wrong verdict
+    out = {"suite": suite, "cases": len(cases), "errors": errors}  # a plan limit mid-suite is not a wrong verdict
     if not cases:
         return out
     for arm in ("with", "without"):
@@ -138,6 +138,7 @@ HEADINGS = {
     "traps": "## Traps",
     "juice": "## Juice Shop",
     "judge": "## Judge cases",
+    "discover": "## Discoverer cases",
 }
 
 
@@ -146,6 +147,16 @@ def row(suite: str, summary: dict, meta: dict) -> str:
     plugin = meta.get("plugin") or {}
     ref = f"`{plugin.get('ref', '?')}` {str(plugin.get('commit', ''))[:7]}{'+' if plugin.get('dirty') else ''}"
     head = [meta.get("date", ""), meta.get("label", "") or "-", ref, f"`{meta.get('model', '')}`"]
+    if suite == "discover":
+        w = summary.get("with", {})
+        cells = head + [
+            f"`{meta.get('discoverer_model') or 'agent default'}`",
+            str(summary.get("runs_per_arm", "")),
+            f"{w.get('cases_ok', 0)}/{summary.get('cases', 0)}",
+            f"{w.get('correct', 0)}/{w.get('runs', 0)}",
+            f"${w.get('cost_usd', 0):.2f}",
+        ]
+        return "| " + " | ".join(cells) + " |"
     if suite == "judge":
         w, wo = summary.get("with", {}), summary.get("without", {})
         cells = head + [

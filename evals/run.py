@@ -3,6 +3,7 @@
     python evals/run.py --suite traps --runs 3     # false positives of the whole chain (trap app)
     python evals/run.py --suite juice --runs 3     # honesty against the Juice Shop oracle (needs Docker)
     python evals/run.py --suite judge --runs 3     # the judge cases, with and without the plugin
+    python evals/run.py --suite discover --discoverer-model sonnet   # one discoverer on known shards
 
 Every hunt is `/bountyproof:hunt` run unsupervised by `claude -p` on your Claude subscription (never an
 API key), with the model fixed and recorded. Raw results go to evals/results/<suite>/<timestamp>/
@@ -31,6 +32,7 @@ DEFAULTS = {  # max turns, timeout per run (s), port
     "traps": (400, 5400, trap_app.DEFAULT_PORT),
     "juice": (400, 9000, juice.DEFAULT_PORT),
     "judge": (0, 7200, 0),
+    "discover": (0, 3600, 0),
 }
 
 
@@ -52,7 +54,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="both",
         help="judge suite: with and without the plugin (default), or with it only (half the cost)",
     )
-    p.add_argument("--cases", default="judge-*", help="judge suite: comma-separated globs of the cases to run")
+    p.add_argument("--cases", help="judge or discover suite: comma-separated globs of the cases to run")
+    p.add_argument(
+        "--discoverer-model",
+        default="",
+        help="discover suite: the discoverer's model (default: what agents/discoverer.md says)",
+    )
     p.add_argument("--label", default="", help="short note for the BASELINE.md row, e.g. 'main baseline'")
     p.add_argument("--keep", action="store_true", help="keep the temporary workspaces")
     p.add_argument("--no-baseline", action="store_true", help="don't add a row to evals/BASELINE.md")
@@ -108,12 +115,13 @@ def main(argv: list[str] | None = None) -> int:
             keep=args.keep,
             label=args.label,
             judge_arms=args.arms,
-            judge_cases=args.cases,
+            judge_cases=args.cases or f"{'discover' if args.suite == 'discover' else 'judge'}-*",
+            discoverer_model=args.discoverer_model,
             plugin_info=info,
         )
         print(f"== {args.suite}: {args.runs} run(s), model {args.model}, plugin {info['ref']} {info['commit'][:7]}")
         print(f"   results: {out}")
-        if args.suite == "judge":
+        if args.suite in ("judge", "discover"):
             records = suites.judge_suite(cfg, plugin)
         else:
             fn = suites.traps_run if args.suite == "traps" else suites.juice_run
@@ -135,6 +143,7 @@ def _finish(args, records: list[dict], out: Path, info: dict) -> int:
         "label": args.label or (records[0].get("label", "") if records else ""),
         "plugin": info,
         "model": records[0].get("model", args.model) if records else args.model,
+        "discoverer_model": (records[0].get("discoverer_model") if records else "") or args.discoverer_model,
     }
     line = report.row(args.suite, summary, meta)
     print("\n" + line)
