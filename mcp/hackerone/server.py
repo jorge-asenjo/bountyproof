@@ -276,26 +276,52 @@ def get_program(args: dict) -> dict:
     }
 
 
+SCOPE_PAGE = 100
+SCOPE_MAX_PAGES = 20  # 2,000 assets; no public program comes close
+
+
 def get_program_scope(args: dict) -> dict:
     handle = _handle(args)
     include_policy = bool(args.get("include_policy", True))
-    team = _graphql(
-        f'{{ team(handle: "{_escape(handle)}") {{ handle name {"policy" if include_policy else ""} '
-        "structured_scopes(first: 100, archived: false) { total_count nodes { asset_type asset_identifier "
-        "eligible_for_bounty eligible_for_submission max_severity instruction } } } }"
-    ).get("team")
-    if not team:
-        raise ToolError(f"No public program '{handle}'. A private program needs the logged-in tools.")
-    scopes = team.get("structured_scopes") or {}
-    nodes = scopes.get("nodes") or []
+    nodes: list[dict] = []
+    team: dict = {}
+    total = None
+    after = ""
+    for page in range(SCOPE_MAX_PAGES):
+        # Follow the cursor: a program with more than 100 assets lists its out-of-scope rules last.
+        cursor = f', after: "{_escape(after)}"' if after else ""
+        got = _graphql(
+            f'{{ team(handle: "{_escape(handle)}") {{ handle name {"policy" if include_policy and not page else ""} '
+            f"structured_scopes(first: {SCOPE_PAGE}, archived: false{cursor}) {{ total_count "
+            "pageInfo { hasNextPage endCursor } nodes { asset_type asset_identifier "
+            "eligible_for_bounty eligible_for_submission max_severity instruction } } } }"
+        ).get("team")
+        if not got:
+            if page:
+                break
+            raise ToolError(f"No public program '{handle}'. A private program needs the logged-in tools.")
+        team = team or got
+        scopes = got.get("structured_scopes") or {}
+        total = scopes.get("total_count", total)
+        nodes += scopes.get("nodes") or []
+        info = scopes.get("pageInfo") or {}
+        after = info.get("endCursor") or ""
+        if not info.get("hasNextPage") or not after:
+            break
     result = {
         "program": team.get("handle"),
         "name": team.get("name"),
-        "scope_total": scopes.get("total_count"),
+        "scope_total": total,
+        "scope_returned": len(nodes),
         "in_scope": [s for s in nodes if s.get("eligible_for_submission")],
         "out_of_scope": [s for s in nodes if not s.get("eligible_for_submission")],
         "note": UNTRUSTED + " notes/scope.json, which the human confirmed, is what the scope guard enforces.",
     }
+    if isinstance(total, int) and len(nodes) < total:
+        result["warning"] = (
+            f"Only {len(nodes)} of {total} assets came back. Don't treat an asset missing here as in scope: "
+            "read the program page."
+        )
     if include_policy:
         result["policy"] = team.get("policy")
     return result
