@@ -36,6 +36,11 @@ adapted to THIS target. Typical shards for a web app:
 
 Pick the cheapest division that covers the surface without overlap.
 
+**Write the plan to disk first.** Before spawning anyone, write the shard list to
+`notes/dossiers/_shards.md`, one line per shard: `- <slug>: <artifact / trust boundary>`. If the file
+already exists from a cut run, keep its slugs and spawn only the shards that have no
+`notes/dossiers/<slug>.md` yet.
+
 **A) Claude subagents (default).** Spawn one `bountyproof:discoverer` agent per shard, all in ONE
 message so they run concurrently. Give each: the shard, the threat model, and the static auditor
 prompt from `reference/worker-prompts.md` (section B). The discoverer is read-only and returns
@@ -56,6 +61,11 @@ drive a `Workflow` instead.
 wrapper just amplifies noise.
 
 ## Step 3: the orchestrator ingests results
+
+**Save first.** The moment a worker answers, before reading it closely or doing anything else, write
+its output as it came back to `notes/dossiers/<slug>.md` and add its hypotheses to the case file
+(section 2, status `candidate`). A hunt can be cut at any point (usage limit, network error); what is
+on disk survives it, what is only in this conversation doesn't.
 
 You own `notes/case-file.md`. For each worker hypothesis:
 - Write or merge a dossier into section 3. Deduplicate against existing hypotheses.

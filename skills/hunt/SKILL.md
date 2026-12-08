@@ -33,7 +33,9 @@ human gates below. This is the one-command version of running `/bountyproof:reco
    Fan out read-only subagents on a large surface. Output -> `notes/attack-surface.md`.
 6. **Discover** - follow `prompts/02-static-analysis.md`. Spawn one `bountyproof:discoverer` agent per
    shard (shard by artifact + trust boundary), all in one message. Discoverers are read-only and never
-   confirm their own leads. Collect hypotheses + dossiers into `notes/case-file.md`.
+   confirm their own leads. Write the shard plan to `notes/dossiers/_shards.md` before spawning, and
+   save each dossier to `notes/dossiers/<slug>.md` the moment it arrives, before anything else; then
+   collect hypotheses + dossiers into `notes/case-file.md`.
 7. **Validate** - follow `prompts/03-dynamic-verification.md`. Spawn `bountyproof:validator` agents for
    the candidates; never give a candidate to the agent that proposed it. Negative control first,
    lowest privilege first. Classify confirmed / rejected / needs_validation in the case file. If
@@ -77,7 +79,19 @@ human gates below. This is the one-command version of running `/bountyproof:reco
   OTP / captcha / account creation, and real-money actions in production. Everything else inside the
   authorized envelope: proceed autonomously.
 - Resume, don't redo: if a phase's output already exists and is complete in the case file, extend it
-  rather than start over.
+  rather than start over. In discovery, a shard with a file in `notes/dossiers/` is done: spawn only
+  the shards in `_shards.md` that have none.
+
+## Resuming a cut hunt
+A hunt can stop halfway: a usage limit, a network error, a closed laptop. Tell the human how to pick
+it up, in this order:
+1. **Same session.** `claude --resume` (or `claude -p --resume <session-id> "Continue the hunt"`
+   headless) brings this conversation back. Agents that were still running when it stopped are not
+   running any more: send each one a message (SendMessage, to the agent ID its spawn returned) to
+   continue where it was, instead of spawning a new one that starts from zero.
+2. **New session.** Run `/bountyproof:hunt` again. It reads `notes/case-file.md` and
+   `notes/dossiers/`, skips every shard that already has a dossier and every phase already complete,
+   and carries on from there.
 - Large or complex target: you may run discover/validate as a deterministic `Workflow` instead of
   inline subagents - see `reference/agent-architecture.md`.
 
