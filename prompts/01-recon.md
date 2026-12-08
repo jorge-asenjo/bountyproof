@@ -22,6 +22,13 @@ curl, the items grouped by card) and `notes/recon-manifest.json` (all of it).
 - A host it lists as not in scope stays out: never request it, never add it to the scope.
 - A secret it found is masked on purpose: never look for its value or use it.
 - It can't see behind a login, business flows or the auth model. That's step 2.
+- **White-box: the version line.** It asks the host's usual version endpoints and compares what it
+  shows with each clone's tag (`Version deployed:` in its block). If it says **DIFFERS**, fix that
+  before discovery: check out the matching tag if the clone has it (`git fetch --tags` first). If
+  there is none (the source lags production), write `notes/version-delta.md`: the deployed version,
+  the clone's tag, and what the release notes, changelog or manual list as changed in between,
+  feature by feature. Discovery hands it to every discoverer. If it found no version, look for one by
+  hand (manual, release notes, footer) and write it in the case-file facts.
 
 > **Mode check.** White-box → map the cloned code as below. Black-box → there is no source: drive
 > the target in the browser (Playwright MCP) as an authenticated user and record the real surface

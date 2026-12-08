@@ -53,7 +53,9 @@ already exists from a cut run, keep its slugs and spawn only the shards that hav
 
 **A) Claude subagents (default).** Spawn one `bountyproof:discoverer` agent per shard, all in ONE
 message so they run concurrently. Give each: the shard, the threat model, and the static auditor
-prompt from `reference/worker-prompts.md` (section B). The discoverer runs on Sonnet by default
+prompt from `reference/worker-prompts.md` (section B). If `notes/version-delta.md` exists, the
+cloned code is older than what runs in production: give it to each discoverer too, so it ranks leads
+against what is deployed and skips paths the later releases changed. The discoverer runs on Sonnet by default
 (`agents/discoverer.md`); if the budget names another `Discoverer model`, pass it as the agent's
 `model` (`inherit` = leave it out and use this session's). The discoverer is read-only and returns
 **candidates only**. For a large deterministic fan-out (many shards, or find → verify pipelines),

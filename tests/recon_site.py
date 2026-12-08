@@ -123,6 +123,9 @@ class Site:
                             "/b2b/v2/orders": {"post": {"requestBody": {"content": {"application/json": {
                                 "schema": {"properties": {"orderLinesData": {}, "cid": {}}}}}}}}}}  # fmt: skip
                     return self._send(200, json.dumps(spec), "application/json")
+                if p == "/actuator/info":  # what a Spring app shows; the recon asks it only in white-box
+                    info = {"build": {"version": "1.6.0", "name": "acme"}}
+                    return self._send(200, json.dumps(info), "application/json")
                 if site.spa:
                     return self._send(200, INDEX)
                 if p == "/api/Cards":
