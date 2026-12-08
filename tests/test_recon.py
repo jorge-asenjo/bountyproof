@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import stat
 import sys
 from pathlib import Path
@@ -12,7 +13,7 @@ import pytest
 from recon_site import FAKE_AWS_KEY, Site
 
 from bountyproof import cli, recon, recon_map, scope
-from bountyproof.recon_http import Client, OutOfScope
+from bountyproof.recon_http import Client, OutOfScope, Response
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "reference" / "classes" / "_index.md"
@@ -408,3 +409,49 @@ def test_spa_shell_is_not_taken_for_an_endpoint(ws):
     shells = [i for i in items if i.shell]
     assert shells and all(i.priority == "LOW" for i in shells)
     assert "(app shell)" in (ws / "notes" / "attack-surface.md").read_text(encoding="utf-8")
+
+
+# -- holes Claude-BugHunter found in its recon, checked on ours ----------------------------------
+
+
+def _bare_recon(ws: Path) -> recon.Recon:
+    return recon.Recon(_client(ws), recon_map.parse(INDEX), log=lambda m: None)
+
+
+def test_openapi_path_keys_never_change_the_host(ws, site):
+    # their #259: a path key like "@evil.example/x" or ".evil.example/x" glued to the base became another host
+    rec = _bare_recon(ws)
+    spec = {"paths": {"@evil.example.org/x": {"get": {}}, ".evil.example.org/y": {"get": {}}, "/ok": {"get": {}}}}
+    rec._openapi(json.dumps(spec), site.base, site.base + "/openapi.json")
+    urls = sorted(url for _, url in rec.items)
+    assert urls == [site.base + "/.evil.example.org/y", site.base + "/@evil.example.org/x", site.base + "/ok"]
+    assert not rec.result.out_of_scope
+
+
+def test_openid_configuration_endpoints_go_through_the_scope(ws, site):
+    # endpoints of a discovery document on another host are listed as seen, never added or requested
+    rec = _bare_recon(ws)
+    idp = "https://idp.partner.example"
+    doc = {
+        "issuer": site.base,
+        "authorization_endpoint": site.base + "/authorize",
+        "token_endpoint": idp + "/token",
+        "jwks_uri": idp + "/jwks",
+    }
+    headers = [("Content-Type", "application/json")]
+    answer = Response(site.base + "/.well-known/openid-configuration", "GET", 200, headers, json.dumps(doc).encode())
+    rec.client.get = lambda url, **kw: answer
+    rec._probe_known(site.base, "/.well-known/openid-configuration")
+    urls = {url for _, url in rec.items}
+    assert site.base + "/authorize" in urls and not any("partner" in u for u in urls)
+    assert "idp.partner.example" in rec.result.out_of_scope
+
+
+def test_first_request_quotes_shell_metacharacters_from_the_site():
+    # their GHSA-pmmw: a URL from the site with $(...) ran on the hunter's machine when pasted
+    item = recon.Item("GET", "https://app.example.com/a$(touch pwned)`id`;b|c")
+    item.params["q'x"] = "query"
+    cmd = recon.first_request(item, "UA tag", {"X-Bug-Bounty": "me; rm -rf ~"})
+    assert shlex.split(cmd)[-1] == "https://app.example.com/a$(touch pwned)`id`;b|c?q'x=1"
+    assert "'X-Bug-Bounty: me; rm -rf ~'" in cmd
+    assert "$(touch" not in cmd.replace("'https://app.example.com/a$(touch pwned)`id`;b|c?q'", "")

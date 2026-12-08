@@ -439,7 +439,10 @@ class Recon:
                     props = ((media or {}).get("schema") or {}).get("properties") if isinstance(media, dict) else None
                     for name in (props or {}) if isinstance(props, dict) else []:
                         params[str(name)] = "body"
-                self.add(base + re.sub(r"\{[^}]+\}", "{id}", p), "openapi", method.upper(), params)
+                # A path key is a path: "@other.host/x" or ".other.host/x" glued to the base would change the
+                # host (Claude-BugHunter #259), so it always starts with a slash.
+                path = p if p.startswith("/") else "/" + p
+                self.add(base + re.sub(r"\{[^}]+\}", "{id}", path), "openapi", method.upper(), params)
                 count += 1
         self.log(f"recon: {where}: API description with {count} operation(s)")
 
