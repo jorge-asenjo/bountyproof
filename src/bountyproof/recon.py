@@ -63,7 +63,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl, urljoin, urlsplit, urlunsplit
 
-from bountyproof import __version__, recon_map, scope
+from bountyproof import __version__, recon_map, scope, versions
 from bountyproof.assets import assets_root
 from bountyproof.recon_http import Client, OutOfScope, Response
 
@@ -208,6 +208,8 @@ class Result:
     other_paths: int = 0
     ua: str = ""
     extra_headers: dict[str, str] = field(default_factory=dict)
+    version_hints: list[versions.Hint] = field(default_factory=list)
+    versions: dict = field(default_factory=dict)  # white-box: deployed version vs the clones' tags
 
 
 def _normalise(url: str) -> tuple[str, dict[str, str]] | None:
@@ -307,6 +309,7 @@ class Recon:
         self.log(f"recon: {url} -> {resp.status} ({len(resp.body)} bytes, server={target.server or '?'})")
         origin = f"{urlsplit(resp.url).scheme}://{urlsplit(resp.url).netloc}"
         self.add(resp.url, "seed")
+        self.result.version_hints += versions.hints(resp.headers, html, resp.url)
         self._learn_shell(origin)
         self._mine(html, resp.url, "html")
         self.result.secrets += find_secrets(html, resp.url)
@@ -342,6 +345,26 @@ class Recon:
                     stack[card] += [s for s in sigs if s not in stack[card]]
         target.scripts = len(scripts)
         target.stack = {k: v for k, v in stack.items() if k in _STACK_CARDS or k in ("cors", "cache-poison")}
+
+    def probe_versions(self) -> None:
+        """White-box only: ask each seed's origin the usual version endpoints, to compare with the clone."""
+        origins = dict.fromkeys(
+            f"{urlsplit(t.final_url).scheme}://{urlsplit(t.final_url).netloc}"
+            for t in self.result.targets
+            if t.final_url
+        )
+        for origin in origins:
+            for path in versions.VERSION_PATHS:
+                try:
+                    resp = self.client.get(origin + path)
+                except OutOfScope:
+                    break
+                if resp.status != 200 or not resp.body or self.is_shell(resp):
+                    continue
+                found = versions.hints(resp.headers, resp.text, resp.url, endpoint=True)
+                self.result.version_hints += found
+                if found:
+                    self.add(resp.url, "version")
 
     def _probe_known(self, origin: str, path: str) -> None:
         url = origin + path
@@ -631,6 +654,7 @@ def manifest(res: Result, items: list[Item]) -> dict:
         "out_of_scope_hosts": [{"host": h, "seen_in": w} for h, w in sorted(res.out_of_scope.items())],
         "redirects_not_followed": res.not_followed,
         "other_paths": res.other_paths,
+        "versions": res.versions,
     }
 
 
@@ -665,6 +689,7 @@ def markdown(res: Result, items: list[Item], max_rows: int = 80) -> str:
                 for c, sigs in stack.items()
             )
         )
+    lines += versions.markdown(res.versions)
     if res.secrets:
         lines.append("- **Secrets in client-side code** (masked; never use one, report the exposure if it pays):")
         for s in res.secrets[:15]:
@@ -777,12 +802,15 @@ def run(
     rec = Recon(client, recon_map.parse(index_file(ws)), log=log, max_js=max_js)
     for s in seeds:
         rec.seed(s)
+    if versions.clones(ws):
+        rec.probe_versions()
     rec.tools(seeds, use=use_tools, depth=depth, rate=rate)
     rec.classify()
     if probe:
         rec.probe(probe)
         rec.classify()
     items = rec.surface()
+    rec.result.versions = versions.check(ws, rec.result.version_hints)
     rec.result.sent = client.sent
     rec.result.refused = len(client.refused)
     rec.result.items = items

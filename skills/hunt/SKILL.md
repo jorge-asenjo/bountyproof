@@ -30,7 +30,9 @@ human gates below. This is the one-command version of running `/bountyproof:reco
 ## Hunt (autonomous - no stops)
 5. **Recon** - follow `prompts/01-recon.md` (workspace, else `${CLAUDE_PLUGIN_ROOT}/prompts/01-recon.md`).
    Step 1 is code: `bountyproof recon` (or `python "${CLAUDE_PLUGIN_ROOT}/scripts/bountyproof.py" recon`).
-   Fan out read-only subagents on a large surface. Output -> `notes/attack-surface.md`.
+   Fan out read-only subagents on a large surface. Output -> `notes/attack-surface.md`. White-box: if
+   its `Version deployed` line says DIFFERS, settle it before discovery (right tag, or
+   `notes/version-delta.md` for the discoverers), as `prompts/01-recon.md` says.
 6. **Discover** - follow `prompts/02-static-analysis.md`. First the budget (its step 0): `Max shards` and
    `Discoverer model` from `## Hunt budget` in `STRATEGY.md`, or `--shards` / `--discoverer-model` from
    the arguments; run `bountyproof estimate` with them and show the result before spawning anyone.

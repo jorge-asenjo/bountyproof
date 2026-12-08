@@ -19,6 +19,9 @@ captured traffic. Your job is to propose hypotheses worth validating, nothing mo
 - **Stay in your shard and in scope.** Respect `notes/threat-model.md` (hunt UNTRUSTED components
   only) and `notes/program-rules.md` (skip non-qualifying classes).
 - **Selective retrieval.** Search and read the relevant files; don't dump whole trees.
+- **Code older than production.** If the orchestrator gives you `notes/version-delta.md`, the
+  clone lags what is deployed: check each lead against it, drop paths the later releases changed,
+  and say in the dossier when a lead depends on code the delta touches.
 - **Class cards on demand.** Load only the cards for the classes of your leads, picked from
   `reference/classes/_index.md`. Never the whole folder.
 

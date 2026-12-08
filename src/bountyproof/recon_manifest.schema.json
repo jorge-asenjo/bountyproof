@@ -107,6 +107,45 @@
       }
     },
     "redirects_not_followed": { "type": "array", "items": { "type": "string" } },
-    "other_paths": { "type": "integer" }
+    "other_paths": { "type": "integer" },
+    "versions": {
+      "type": "object",
+      "description": "White-box only (empty in black-box): the versions the in-scope host shows, and each clone in source/ compared with them.",
+      "additionalProperties": false,
+      "properties": {
+        "deployed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["version", "where", "how"],
+            "additionalProperties": false,
+            "properties": {
+              "version": { "type": "string" },
+              "where": { "type": "string" },
+              "how": { "enum": ["endpoint", "header", "generator", "page"] },
+              "detail": { "type": "string" }
+            }
+          }
+        },
+        "clones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["repo", "status"],
+            "additionalProperties": false,
+            "properties": {
+              "repo": { "type": "string" },
+              "tag": { "type": "string" },
+              "describe": { "type": "string" },
+              "latest_tag": { "type": "string" },
+              "commit": { "type": "string" },
+              "note": { "type": "string" },
+              "status": { "enum": ["same", "deployed-newer", "deployed-older", "unknown"] },
+              "advice": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
   }
 }

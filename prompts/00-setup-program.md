@@ -72,7 +72,11 @@ Mandatory before any hunting.
 
 4. **Fill `STRATEGY.md`**: scope, rewards, threat-model summary, tech stack, high-value bug classes.
 
-5. **(White-box) Clone the repositories** into `source/`.
+5. **(White-box) Clone the repositories** into `source/`, with their tags (no `--depth`, or
+   `git fetch --tags` afterwards). Then find the version the in-scope host actually runs (its
+   manual, release notes, footer, a version endpoint or headers) and check out the matching tag.
+   Write both in `notes/case-file.md` facts: `Deployed: <version> (<where seen>)` and
+   `Source: <repo> at <tag> (<commit>)`. Public source often lags production; Phase 1 checks it again.
 
 6. **(White-box) Configure the Docker lab** in `docker/` with the right images and init scripts.
 
