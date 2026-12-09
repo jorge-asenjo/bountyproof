@@ -113,6 +113,12 @@
     ["", "in", null],
     ["cafe.be/12", "in", null],
     ["cafe.be/12", "out", "cafe.be"],
+    ["10.0.0.0/16,corp", "out", null],
+    ["10.0.0.0/16;lab", "out", null],
+    ["203.0.113.0/24(staging)", "out", null],
+    ["[2001:db8::]/32", "out", null],
+    ["203.0.113.9:8443/x", "out", "203.0.113.9"],
+    ["https://[2001:db8::1]:8443/x", "out", "2001:db8::1"],
     ["re:^admin\\.example\\.com$", "out", null],
     ["example.com,uk", "in", null],
     [42, "in", null]

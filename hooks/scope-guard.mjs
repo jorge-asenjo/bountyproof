@@ -306,6 +306,11 @@ export function canonRule(rule, side = 'in') {
   const cidr = /^((?:\d{1,3}\.){3}\d{1,3}|[0-9a-f]*:[0-9a-f:.]*)\/(\d{1,3})$/.exec(s);
   if (cidr) return cidrRule(cidr[1], Number(cidr[2]));
   const cut = s.search(/[/?#]/);
+  if (cut >= 0 && /^\/[0-9]/.test(s.slice(cut)) && /^(?:[0-9.]+|\[?[0-9a-f]*:[0-9a-f:.]*\]?)$/.test(s.slice(0, cut))) {
+    // 10.0.0.0/16,corp or [2001:db8::]/32: a CIDR the regex above refused. Cut at the /, it would
+    // shrink a range to one address (an exclusion that fails open).
+    return { problem: 'not a valid CIDR (a note glued after the prefix length, or brackets?)' };
+  }
   if (cut >= 0) {
     if (side === 'in' && !WHOLE_HOST_PATHS.includes(s.slice(cut).split('#')[0])) return { problem: PATH_ONLY };
     s = s.slice(0, cut); // scope is per host: a path can't be enforced, the host is
