@@ -398,7 +398,8 @@ def canon_rule(rule: object, side: str = "in") -> Canon:
     if cidr:
         return _cidr_rule(cidr.group(1), int(cidr.group(2)))
     cut = re.search(r"[/?#]", s)
-    if cut and re.match(r"/[0-9]", s[cut.start() :]) and re.fullmatch(r"[0-9.]+|\[?[0-9a-f]*:[0-9a-f:.]*\]?", s[: cut.start()]):
+    ip_head = cut and re.fullmatch(r"[0-9.]+|\[?[0-9a-f]*:[0-9a-f:.]*\]?", s[: cut.start()])
+    if cut and ip_head and re.match(r"/[0-9]", s[cut.start() :]):
         # 10.0.0.0/16,corp or [2001:db8::]/32: a CIDR the regex above refused. Cut at the /, it would
         # shrink a range to one address (an exclusion that fails open).
         return Canon(problem="not a valid CIDR (a note glued after the prefix length, or brackets?)")

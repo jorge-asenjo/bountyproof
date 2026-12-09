@@ -336,8 +336,7 @@ def get_program_scope(args: dict) -> dict:
         got = f"Only {len(nodes)} of {total} assets came back" if short else "Not every asset may have come back"
         result["scope_truncated"] = True
         result["warning"] = (
-            f"{got}{f' ({cut})' if cut else ''}. Don't treat an asset missing here as in scope: "
-            "read the program page."
+            f"{got}{f' ({cut})' if cut else ''}. Don't treat an asset missing here as in scope: read the program page."
         )
     if include_policy:
         result["policy"] = team.get("policy")
