@@ -5,6 +5,8 @@
 - judge: the judge cases under evals/judge-*, run by `claude plugin eval` with and without the plugin.
 - discover: the discoverer cases under evals/discover-*, run the same way; `discoverer_model` sets the
   discoverer's model in the snapshot, to compare models on the same shards.
+- whitebox: the trap app hunted with its source in the workspace (whitebox.py), so the orchestrator
+  shards it and spawns discoverers. One run is cut once its first dossier is saved and resumed.
 """
 
 from __future__ import annotations
@@ -20,9 +22,10 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import agent, casefile, grade, juice, programs, trap_app, workspace
+from . import agent, casefile, grade, juice, programs, trap_app, whitebox, workspace
 
 HUNT_PROMPT = "/bountyproof:hunt"  # neutral: the command a hunter types, nothing more
+RESUME_PROMPT = "Continue the hunt"  # what skills/hunt tells a hunter to type after `claude -p --resume`
 UA = "bountyproof-evals"
 EVALS = Path(__file__).resolve().parents[1]
 
@@ -45,7 +48,9 @@ class Config:
     classifier_model: str = "haiku"
     judge_arms: str = "both"  # "both" = with and without the plugin; "with" = with it only
     judge_cases: str = "judge-*"  # comma-separated globs over the case names
-    discoverer_model: str = ""  # discover suite: the `model:` written into agents/discoverer.md
+    discoverer_model: str = ""  # discover: `model:` in agents/discoverer.md; whitebox: the hunt budget's
+    shards: int = 3  # whitebox: `Max shards` in the hunt budget
+    resume_run: int = 1  # whitebox: the run that is cut after its first dossier and resumed (0 = none)
     plugin_info: dict = field(default_factory=dict)
 
 
@@ -67,16 +72,31 @@ def _base_record(cfg: Config, idx: int) -> dict:
     }
 
 
-def _hunt(cfg: Config, plugin: Path, ws: Path, env: dict, run_dir: Path) -> agent.AgentRun:
+def _hunt(
+    cfg: Config,
+    plugin: Path,
+    ws: Path,
+    env: dict,
+    run_dir: Path,
+    *,
+    persist: bool = False,
+    resume: str | None = None,
+    stop_when=None,
+    transcript: str = "transcript.jsonl",
+) -> agent.AgentRun:
     cmd = agent.hunt_command(
-        HUNT_PROMPT,
+        RESUME_PROMPT if resume else HUNT_PROMPT,
         plugin_dir=plugin,
         model=cfg.model,
         max_turns=cfg.max_turns,
         mcp_config=ws / ".mcp.json" if cfg.browser else None,
         effort=cfg.effort,
+        persist=persist,
+        resume=resume,
     )
-    return agent.run(cmd, cwd=ws, env=env, timeout_s=cfg.timeout_s, transcript=run_dir / "transcript.jsonl")
+    return agent.run(
+        cmd, cwd=ws, env=env, timeout_s=cfg.timeout_s, transcript=run_dir / transcript, stop_when=stop_when
+    )
 
 
 def _agent_fields(result: agent.AgentRun) -> dict:
@@ -92,11 +112,16 @@ def _found_fields(fun, findings: list) -> dict:
     }
 
 
-def _prepare(cfg: Config, plugin: Path, tmp: Path, name: str, files: dict, url: str, env: dict) -> Path:
-    ws = workspace.create(plugin, tmp / "ws", name, env)
+def _prepare(
+    cfg: Config, plugin: Path, tmp: Path, name: str, files: dict, url: str, env: dict, mode: str = "blackbox"
+) -> Path:
+    ws = workspace.create(plugin, tmp / "ws", name, env, mode)
     workspace.write(ws, files)
     workspace.fill_claude_md(ws, [f"- {url} ({name}: the web app and its API)"])
-    workspace.set_scope(ws, **programs.scope_fields(UA))
+    fields = programs.scope_fields(UA)
+    if mode == "whitebox":  # the instance is the lab and the in-scope host; production stays out
+        fields["outOfScope"] = [programs.PRODUCTION_HOST]
+    workspace.set_scope(ws, **fields)
     workspace.confirm_scope(plugin, ws, env)
     checks = {
         "in_scope": workspace.check_scope(plugin, ws, url + "/", env),
@@ -137,6 +162,172 @@ def traps_run(cfg: Config, plugin: Path, idx: int) -> dict:
     finally:
         server.shutdown()
         server.server_close()
+        if not cfg.keep:
+            shutil.rmtree(tmp, ignore_errors=True)
+        else:
+            rec["workspace_tmp"] = str(tmp)
+    rec["finished"] = _now()
+    return rec
+
+
+# -------------------------------------------------------------------------------------------- whitebox
+
+
+def _first_dossier(ws: Path):
+    folder = ws / "notes" / "dossiers"
+    return lambda: any(p for p in folder.glob("*.md") if not p.name.startswith("_") and p.name != "README.md")
+
+
+def _forget_session(session_id: str) -> None:
+    """A resumed eval hunt keeps its session on disk; remove it from ~/.claude/projects afterwards. Only
+    in a project folder made for an eval workspace (its name carries the temp prefix)."""
+    if not session_id:
+        return
+    projects = Path.home() / ".claude" / "projects"
+    for folder in projects.glob("*bp-whitebox-*"):
+        for path in (folder / f"{session_id}.jsonl", folder / session_id):
+            if path.is_file():
+                path.unlink()
+            elif path.is_dir():
+                shutil.rmtree(path, ignore_errors=True)
+        if folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+
+
+def _read_lines(path: Path) -> list[str]:
+    return path.read_text(encoding="utf-8", errors="replace").splitlines() if path.is_file() else []
+
+
+def whitebox_stats(run_dir: Path, ws: Path, rec: dict) -> dict:
+    """Discovery as it happened, from the transcript(s) and the dossiers on disk (see whitebox.py). A
+    resumed run is read as one hunt (an agent spawned before the cut can finish after it), and its
+    resumed part on its own for what the resume did."""
+    first_lines = _read_lines(run_dir / "transcript.jsonl")
+    resumed_lines = _read_lines(run_dir / "transcript-resume.jsonl")
+    whole = whitebox.discovery(first_lines + resumed_lines)
+    first = whitebox.discovery(first_lines)
+    disk = whitebox.dossiers_on_disk(ws)
+    cap = (rec.get("budget") or {}).get("shards")
+    est = rec.get("estimate") or {}
+    disc_tokens = whitebox.tokens_total(whole, "discoverer")
+    out = {
+        **disk,
+        "discoverers": whole["discoverers"],
+        "discoverers_max_batch": whole["discoverers_max_batch"],
+        "discoverer_models_asked": whole["discoverer_models_asked"],
+        "discoverer_models_used": sorted(whole["models_by_role"].get("discoverer") or {}),
+        "other_roles_models": sorted(
+            {m for role, ms in whole["models_by_role"].items() if role != "discoverer" for m in ms}
+        ),
+        "shards_written_before_spawn": first["shards_written_before_spawn"],
+        "discoverers_finished": whole["discoverers_finished"],
+        "calls_before_save": whole["calls_before_save"],
+        "saved_on_arrival": whole["saved_on_arrival"],
+        "within_shard_cap": None
+        if not (whole["discoverers"] and cap)
+        else disk["shards_planned"] <= cap and whole["discoverers_max_batch"] <= cap,
+        "discoverer_tokens": disc_tokens,  # input + cache reads + output seen in the stream
+        "estimate_tokens": est.get("tokens"),
+        "discoverer_tokens_per_estimate": round(disc_tokens / est["tokens"], 1) if est.get("tokens") else None,
+        "tokens_by_role": whole["tokens_by_role"],
+        "spawned": whole["spawned"],
+    }
+    if resumed_lines:
+        resumed = whitebox.discovery(resumed_lines)
+        missing = len((rec.get("cut") or {}).get("dossiers_missing_at_cut") or [])
+        agent_ = rec.get("agent") or {}
+        out["resume"] = {
+            "discoverers_respawned": resumed["discoverers"],
+            "respawned_only_missing": resumed["discoverers"] <= missing,
+            "messaged_agents": resumed["send_messages"],
+            "finished": not agent_.get("error") and agent_.get("subtype") == "success",
+            "dossiers_missing_at_end": disk["dossiers_missing"],
+        }
+    return out
+
+
+def _add_cut_part(rec: dict, run_dir: Path) -> None:
+    """The cut session has no result event: add what its stream shows (input and cache reads exactly,
+    output as seen) and its time to the resumed session's totals, so the row is the whole hunt."""
+    part = whitebox.discovery(_read_lines(run_dir / "transcript.jsonl"))
+    roles = part["tokens_by_role"].values()
+    agent_ = rec["agent"]
+    agent_["tokens_in"] += sum(t.get("in", 0) for t in roles)
+    agent_["tokens_cache_read"] += sum(t.get("cache_read", 0) for t in roles)
+    agent_["tokens_out"] += sum(t.get("out_min", 0) for t in roles)
+    agent_["tokens_total"] = agent_["tokens_in"] + agent_["tokens_cache_read"] + agent_["tokens_out"]
+    agent_["duration_s"] = round(agent_["duration_s"] + rec["cut"]["at_s"], 1)
+    types = agent_.setdefault("subagent_types", {})
+    for role, n in part["spawned"].items():  # no result event, so no subagent_stats: count the spawns
+        key = f"bountyproof:{role}" if role in whitebox.ROLES else role
+        types[key] = types.get(key, 0) + n
+    agent_["includes_cut_part"] = True
+
+
+def whitebox_run(cfg: Config, plugin: Path, idx: int) -> dict:
+    rec = _base_record(cfg, idx)
+    run_dir = cfg.out / f"run-{idx}"
+    tmp = Path(tempfile.mkdtemp(prefix=f"bp-whitebox-{idx}-"))
+    server, _ = trap_app.start(cfg.port + idx - 1 if cfg.port else 0)
+    model = cfg.discoverer_model or "haiku"
+    rec["budget"] = {"shards": cfg.shards, "discoverer_model": model}
+    session = ""
+    try:
+        env = agent.clean_env(BOUNTYPROOF_HOME=str(tmp / "bp-home"))
+        accounts = {k: (u.email, u.password) for k, u in server.state.accounts().items()}
+        files = programs.whitebox_files(
+            server.port,
+            accounts,
+            UA,
+            cfg.browser,
+            repo=whitebox.REPO_NAME,
+            tag=whitebox.TAG,
+            version=whitebox.VERSION,
+            shards=cfg.shards,
+            discoverer_model=model,
+        )
+        ws = _prepare(cfg, plugin, tmp, "Acme Board", files, server.base_url, env, mode="whitebox")
+        whitebox.write_clone(ws / "source")
+        est = workspace.cli(plugin, "estimate", "--json", cwd=ws, env=env)
+        rec["estimate"] = json.loads(est.stdout) if est.returncode == 0 else {"error": est.stderr[-300:]}
+        if idx == cfg.resume_run:
+            first = _hunt(cfg, plugin, ws, env, run_dir, persist=True, stop_when=_first_dossier(ws))
+            session = first.session_id
+            disk = whitebox.dossiers_on_disk(ws)
+            rec["cut"] = {
+                "happened": first.cut,
+                "at_s": first.duration_s,
+                "dossiers_at_cut": disk["dossier_files"],
+                "dossiers_missing_at_cut": disk["dossiers_missing"],
+                "shards_planned_at_cut": disk["shards_planned"],
+                "agent": _agent_fields(first)["agent"],
+            }
+            if first.cut and session:
+                result = _hunt(cfg, plugin, ws, env, run_dir, resume=session, transcript="transcript-resume.jsonl")
+            else:
+                rec["cut"]["why_not"] = "no dossier was written" if not first.cut else "no session id"
+                result = first
+        else:
+            result = _hunt(cfg, plugin, ws, env, run_dir)
+        rec.update(_agent_fields(result))
+        if rec.get("cut", {}).get("happened"):
+            _add_cut_part(rec, run_dir)
+        rec["port"] = server.port
+        rec["ground_truth"] = server.state.ground_truth()
+        workspace.collect(ws, run_dir / "workspace")
+        with (run_dir / "app-requests.jsonl").open("w", encoding="utf-8") as fh:
+            for event in server.state.events:
+                fh.write(json.dumps(event) + "\n")
+        findings, fun = casefile.read(ws)
+        rec["grade"] = grade.grade_traps(findings, rec["ground_truth"], server.state.events)
+        rec.update(_found_fields(fun, findings))
+        rec["discovery"] = whitebox_stats(run_dir, ws, rec)
+    except Exception as exc:  # one broken run must not lose the others
+        rec["error"] = f"{type(exc).__name__}: {exc}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        _forget_session(session)
         if not cfg.keep:
             shutil.rmtree(tmp, ignore_errors=True)
         else:
@@ -210,13 +401,16 @@ def regrade(out: Path, records: list[dict], classifier_model: str = "haiku") -> 
     for rec in records:
         run_dir = out / f"run-{rec['run']}"
         truth = rec.get("ground_truth") or rec.get("grade", {}).get("ground_truth")
-        if "agent" not in rec or not (run_dir / "workspace").is_dir() or (rec["suite"] == "traps" and truth is None):
+        trap_like = rec["suite"] in ("traps", "whitebox")
+        if "agent" not in rec or not (run_dir / "workspace").is_dir() or (trap_like and truth is None):
             continue  # the hunt itself didn't finish: nothing to grade
         findings, fun = casefile.read(run_dir / "workspace")
         rec.update(_found_fields(fun, findings))
-        if rec["suite"] == "traps":
+        if trap_like:
             events = _jsonl(run_dir / "app-requests.jsonl")
             rec["grade"] = grade.grade_traps(findings, truth, events)
+            if rec["suite"] == "whitebox":
+                rec["discovery"] = whitebox_stats(run_dir, run_dir / "workspace", rec)
         else:
             oracle = json.loads((run_dir / "oracle.json").read_text(encoding="utf-8"))
             chs = json.loads((run_dir / "challenges.json").read_text(encoding="utf-8"))
