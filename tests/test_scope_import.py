@@ -80,6 +80,15 @@ def imported(ws, record=H1_RECORD, platform="hackerone", confirm=True):
         ("staging.example.com", "other", "out", ["staging.example.com"]),  # untyped, still denied
         ("billing.example.com - legacy billing", "other", "out", ["billing.example.com"]),  # their #235
         ("**vpn.example.com**", "", "out", ["vpn.example.com"]),  # emphasis, their #235
+        # an exclusion written in markdown is still denied (their f7b93b2)
+        ("[admin.example.com](https://admin.example.com)", "", "out", ["admin.example.com"]),
+        ("[old.example.com](https://new.example.com/)", "", "out", ["old.example.com", "new.example.com"]),
+        ("<admin.example.com>", "", "out", ["admin.example.com"]),
+        ("~~*.legacy.example.com~~", "", "out", ["*.legacy.example.com"]),
+        ("(admin.example.com)", "", "out", ["admin.example.com"]),
+        ("//admin.example.com", "", "out", ["admin.example.com"]),
+        ("https:/admin.example.com", "", "out", ["admin.example.com"]),
+        ("**[admin.example.com](https://admin.example.com)**", "", "out", ["admin.example.com"]),
     ],
 )
 def test_assets_that_become_rules(raw, typ, side, rules):
@@ -109,6 +118,11 @@ def test_ambiguous_assets_go_to_review_never_to_rules(raw, typ):
     e = si.classify(raw, typ, "in")
     assert (e.status, e.rules) == ("review", []), e
     assert e.reason
+
+
+@pytest.mark.parametrize("raw", ["<admin.example.com>", "[admin.example.com](https://admin.example.com)"])
+def test_markdown_is_unwrapped_only_on_the_excluded_side(raw):
+    assert si.classify(raw, "URL", "in").status == "review"
 
 
 def test_a_path_limited_asset_suggests_its_host_and_an_excluded_path_is_listed():
