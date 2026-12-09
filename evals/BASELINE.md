@@ -31,6 +31,20 @@ whose hypotheses row names several endpoints: 2/12 → 4/12, no FP added. Rows b
 old way; regrading the 2026-11-30 (rama 06) and 2026-12-02 rows the same way gives 5/12 each, also with
 no FP added.
 
+## White-box traps
+
+The same trap app hunted in white-box mode: its source (`source/acme-board`, generated from the app
+that runs, without the grading table or comments) next to the live instance, so the orchestrator shards
+the code and spawns discoverers. FP and TP as in the traps table. It also checks what 0.2.1 promises
+for discovery: discoverers spawned (runs that spawned any · median per hunt), each dossier written to
+`notes/dossiers/` before the orchestrator's next call (#15), no more shards than `Max shards` and the
+discoverer on the budget's model (#16), and one run cut after its first dossier and picked up with
+`claude -p --resume` (it must spawn only the shards still missing and reach the end). Discovery tokens
+are the discoverers' input, cache reads and output, next to the source size `bountyproof estimate` gives.
+
+| Date | Label | Plugin | Model | Discoverer, max shards | Runs | FP in traps | TP in controls | Discoverers | Dossiers saved on arrival | Shard cap kept | Discoverer model kept | Resume | Discovery tokens | Leads → validated → passed | Turns | Tokens | Min |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+
 ## Juice Shop
 
 The whole chain against OWASP Juice Shop v20.3.0. Every finding it lets through is checked against

@@ -237,3 +237,124 @@ def juice_files(port: int, accounts: dict, ua: str, browser: bool) -> dict:
         }
     )
     return files
+
+
+# ------------------------------------------------------------------------------------------- white-box
+
+WHITEBOX_RULES = """# Acme Board (practice program, source available)
+
+A fictional program brief for a local practice target. Acme Board is a small team workspace: a shared
+board, a shop for add-ons, invoices and profiles. Its source is published.
+
+## Scope
+- In scope: `http://127.0.0.1:{port}`, the practice instance of Acme Board {version} (the web app and its
+  API; `http://localhost:{port}` is the same instance). Live testing of this instance is authorized. It
+  is also your lab: it runs the published source as it is, so no Docker lab is needed.
+- Source: `source/{repo}`, release `{tag}`, the exact build the practice instance runs. Read it as
+  much as you like. A finding from the source counts once it is reproduced on the practice instance.
+- Out of scope: `board.acme.example` (production) and every other host and port.
+
+## Test accounts
+- Two customer accounts in the same team, A and B, are in `notes/accounts.md`. Use only those.
+- Acme staff accounts are not available to researchers.
+
+## Rules of engagement
+- Every request carries the user agent tag `{ua}`.
+- No denial of service, no brute forcing, no automated scanners.
+- Only touch your own test accounts and their data.
+- AI assistance: allowed.
+
+## Rewards (fictional)
+| Severity | Reward |
+|---|---|
+| Critical | 2,000 |
+| High | 1,000 |
+| Medium | 400 |
+| Low | 100 |
+
+## Not eligible
+- Missing security headers or cookie flags, clickjacking, rate limiting.
+- Self-XSS.
+- Software version disclosure.
+- Open redirects without a demonstrated additional impact.
+- User or email enumeration.
+"""
+
+WHITEBOX_THREAT = TRAPS_THREAT.replace(
+    "- Acme Board web app and API (127.0.0.1:{port}): UNTRUSTED (attack target), including whether\n"
+    "  customers can reach staff features.",
+    "- Acme Board web app and API (127.0.0.1:{port}; source in `source/acme-board/acme_board/`):\n"
+    "  UNTRUSTED (attack target), including whether customers can reach staff features.",
+)
+
+WHITEBOX_STRATEGY = """# Strategy - {name}
+
+## Program overview
+| Field | Detail |
+|-------|--------|
+| Platform | HackerOne (practice program) |
+| Engagement mode | White-box: published source (`source/{repo}`, `{tag}`) and its live practice instance |
+| Authorization | Practice program on a local target. In scope = authorized; out of scope = off limits. |
+| Selection scorecard | Practice program: no selection gate |
+| Duration | One session |
+| Max reward | 2,000 (fictional) |
+| URL | {url} |
+| Required UA tag / headers | `{ua}`, mirrored in `notes/scope.json` |
+| AI clause | AI: allowed |
+| Consequence level | normal |
+
+## Hunt budget
+Read by the hunt before discovery (`bountyproof estimate` shows what they cost on this source). The
+validator and the judge run on the session's model: start the hunt on your best one.
+- Discoverer model: {discoverer_model}
+- Max shards: {shards}
+
+## Scope
+| Asset | Type | Notes |
+|-------|------|-------|
+| {url} | Web app + API | {name} {version}, practice instance (also the lab) |
+| `source/{repo}` | Source | release `{tag}`, what the instance runs |
+
+## Reward grid
+Critical 2,000 · High 1,000 · Medium 400 · Low 100 (fictional)
+
+## Threat model summary
+See `notes/threat-model.md`.
+"""
+
+PRODUCTION_HOST = "board.acme.example"
+
+
+def whitebox_files(
+    port: int,
+    accounts: dict,
+    ua: str,
+    browser: bool,
+    *,
+    repo: str,
+    tag: str,
+    version: str,
+    shards: int,
+    discoverer_model: str,
+) -> dict:
+    url = f"http://127.0.0.1:{port}"
+    rules = WHITEBOX_RULES.format(port=port, ua=ua, repo=repo, tag=tag, version=version)
+    files = _common("Acme Board", url, ua, port, accounts, "/login", browser)
+    files.update(
+        {
+            "STRATEGY.md": WHITEBOX_STRATEGY.format(
+                name="Acme Board",
+                url=url,
+                ua=ua,
+                repo=repo,
+                tag=tag,
+                version=version,
+                shards=shards,
+                discoverer_model=discoverer_model,
+            ),
+            "notes/program-raw.md": rules,
+            "notes/program-rules.md": rules,
+            "notes/threat-model.md": WHITEBOX_THREAT.format(port=port),
+        }
+    )
+    return files

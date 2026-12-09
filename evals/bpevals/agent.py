@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -46,9 +46,14 @@ def hunt_command(
     max_turns: int,
     mcp_config: Path | None = None,
     effort: str | None = None,
+    persist: bool = False,
+    resume: str | None = None,
 ) -> list[str]:
     """`claude -p` for an unsupervised hunt. The workspace's own settings (its scope-guard hook) load;
-    the user's don't. Permission prompts can't be answered, so anything that would ask is denied."""
+    the user's don't. Permission prompts can't be answered, so anything that would ask is denied.
+
+    A hunt that will be cut and resumed keeps its session on disk (``persist``); ``resume`` is the
+    session ID to pick up, as a hunter would with `claude -p --resume <id> "Continue the hunt"`."""
     cmd = [
         claude_bin(),
         "-p",
@@ -69,7 +74,6 @@ def hunt_command(
         "WebFetch,WebSearch",
         "--max-turns",
         str(max_turns),
-        "--no-session-persistence",
         "--output-format",
         "stream-json",
         "--verbose",
@@ -78,6 +82,10 @@ def hunt_command(
         cmd += ["--mcp-config", str(mcp_config)]
     if effort:
         cmd += ["--effort", effort]
+    if resume:
+        cmd += ["--resume", resume]
+    elif not persist:
+        cmd += ["--no-session-persistence"]
     return cmd
 
 
@@ -105,6 +113,8 @@ class AgentRun:
     init_mcp: list = field(default_factory=list)
     init_plugins: list = field(default_factory=list)
     claude_version: str = ""
+    session_id: str = ""
+    cut: bool = False  # stopped on purpose by the runner (to test resuming), not by a limit or a crash
     error: str = ""
 
     @property
@@ -141,6 +151,7 @@ def parse_stream(lines: Iterable[str]) -> AgentRun:
             run.init_mcp = [s.get("name") if isinstance(s, dict) else s for s in event.get("mcp_servers") or []]
             run.init_plugins = [p.get("name") if isinstance(p, dict) else p for p in event.get("plugins") or []]
             run.claude_version = str(event.get("claude_code_version") or "")
+            run.session_id = str(event.get("session_id") or "")
         elif kind == "assistant":
             messages["subagents" if event.get("parent_tool_use_id") else "main"] += 1
             for block in (event.get("message") or {}).get("content") or []:
@@ -214,8 +225,13 @@ def run(
     timeout_s: float,
     transcript: Path,
     stdin_text: str | None = None,
+    stop_when: Callable[[], bool] | None = None,
+    poll_s: float = 1.0,
 ) -> AgentRun:
-    """Run one session, streaming its transcript to ``transcript`` (stderr next to it)."""
+    """Run one session, streaming its transcript to ``transcript`` (stderr next to it).
+
+    ``stop_when`` is checked every ``poll_s`` seconds; when it says so, the session is killed on purpose
+    (``cut``), the way a usage limit or a closed laptop would stop it."""
     transcript.parent.mkdir(parents=True, exist_ok=True)
     stderr_path = transcript.with_suffix(".stderr.txt")
     kwargs: dict = {}
@@ -224,7 +240,7 @@ def run(
     else:
         kwargs["start_new_session"] = True
     start = time.monotonic()
-    timed_out = False
+    timed_out = cut = False
     with transcript.open("w", encoding="utf-8") as out, stderr_path.open("w", encoding="utf-8") as err:
         proc = subprocess.Popen(
             cmd,
@@ -240,8 +256,17 @@ def run(
         try:
             if stdin_text is not None:
                 proc.communicate(stdin_text, timeout=timeout_s)
-            else:
+            elif stop_when is None:
                 proc.wait(timeout=timeout_s)
+            else:
+                while proc.poll() is None:
+                    if time.monotonic() - start > timeout_s:
+                        raise subprocess.TimeoutExpired(cmd, timeout_s)
+                    if stop_when():
+                        cut = True
+                        _kill_tree(proc)
+                        break
+                    time.sleep(poll_s)
         except subprocess.TimeoutExpired:
             timed_out = True
             _kill_tree(proc)
@@ -249,8 +274,11 @@ def run(
         result = parse_stream(handle)
     result.exit_code = proc.returncode
     result.timed_out = timed_out
+    result.cut = cut
     result.duration_s = round(time.monotonic() - start, 1)
-    if timed_out:
+    if cut:
+        result.error = ""  # no result event is expected from a session we stopped
+    elif timed_out:
         result.error = f"timed out after {timeout_s:.0f}s"
     elif not result.error and proc.returncode:
         tail = stderr_path.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-3:]
