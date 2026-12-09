@@ -17,10 +17,12 @@
 ## Hunt budget
 Read by the hunt before discovery (`bountyproof estimate` shows what they cost on this source). The
 validator and the judge run on the session's model: start the hunt on your best one.
-- Discoverer model: sonnet
+- Discoverer model: inherit
 - Max shards: 4
 
-`Discoverer model` is `haiku`, `sonnet`, `opus` or `inherit` (the session's model). `Max shards` is 1 to 8.
+`Discoverer model` is `inherit` (the session's model), `opus`, `sonnet` or `haiku`. A cheaper one saves a
+lot on a big codebase, but in the discoverer evals Sonnet found the same real bugs and pushed more
+look-alikes than Opus (`evals/BASELINE.md`, Discoverer cases). `Max shards` is 1 to 8.
 `/bountyproof:hunt --shards N --discoverer-model M` overrides both for one run.
 
 ## Scope

@@ -59,3 +59,5 @@ its own model, to check that a cheaper one finds as much.
 
 | Date | Label | Plugin | Model | Discoverer | Runs per case | Cases OK | Correct runs | Cost |
 |---|---|---|---|---|---|---|---|---|
+| 2026-12-08 | 0.2 behaviour: discoverer on Opus | `worktree` 49325f2 | `claude-sonnet-5-5` | `opus` | 3 | 2/3 | 8/9 | $1.32 |
+| 2026-12-08 | 0.2.1: discoverer on Sonnet | `worktree` 25115d8+ | `claude-sonnet-5-5` | `sonnet` | 3 | 2/3 | 6/9 | $0.79 |

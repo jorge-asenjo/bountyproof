@@ -55,9 +55,8 @@ already exists from a cut run, keep its slugs and spawn only the shards that hav
 message so they run concurrently. Give each: the shard, the threat model, and the static auditor
 prompt from `reference/worker-prompts.md` (section B). If `notes/version-delta.md` exists, the
 cloned code is older than what runs in production: give it to each discoverer too, so it ranks leads
-against what is deployed and skips paths the later releases changed. The discoverer runs on Sonnet by default
-(`agents/discoverer.md`); if the budget names another `Discoverer model`, pass it as the agent's
-`model` (`inherit` = leave it out and use this session's). The discoverer is read-only and returns
+against what is deployed and skips paths the later releases changed. The discoverer runs on this session's model by
+default (`inherit`); if the budget names another `Discoverer model`, pass it as the agent's `model`. The discoverer is read-only and returns
 **candidates only**. For a large deterministic fan-out (many shards, or find → verify pipelines),
 drive a `Workflow` instead.
 

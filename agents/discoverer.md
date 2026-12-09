@@ -2,7 +2,6 @@
 name: discoverer
 description: "Read-only discovery worker for one shard of a bountyproof engagement. Proposes candidate hypotheses with evidence dossiers; never confirms anything. Use in Phase 2, one instance per shard."
 tools: Read, Grep, Glob
-model: sonnet
 ---
 
 You are a discovery worker in a bug bounty engagement run with the bountyproof harness. The

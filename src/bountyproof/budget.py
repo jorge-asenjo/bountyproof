@@ -15,8 +15,8 @@ from pathlib import Path
 
 DEFAULT_SHARDS = 4
 MAX_SHARDS = 8
-DEFAULT_MODEL = "sonnet"  # what agents/discoverer.md says
-MODELS = ("haiku", "sonnet", "opus", "inherit")
+DEFAULT_MODEL = "inherit"  # agents/discoverer.md sets no model: the session's
+MODELS = ("inherit", "opus", "sonnet", "haiku")
 BYTES_PER_TOKEN = 4  # rough, for code
 MAX_FILE = 512 * 1024  # bigger files are data, bundles or generated code nobody reads whole
 
