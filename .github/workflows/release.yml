@@ -16,8 +16,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - name: The release tag, the package, the plugin and the changelog state one version
         if: github.event_name == 'release'
         run: python3 scripts/check_versions.py --tag "$GITHUB_REF_NAME"
