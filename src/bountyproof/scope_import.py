@@ -843,6 +843,14 @@ def _split_unlisted(imp_in: list[str], imp_out: list[str]) -> tuple[list[str], l
     return out, unlisted
 
 
+def _path_only_review(text: str) -> dict:
+    item = {"side": "in", "asset": text, "why": scope.PATH_ONLY + " (written by hand; moved here on import)"}
+    host = scope.canon_rule(text, "out").rule  # the same row read as an exclusion: its whole host
+    if host:
+        item["suggest"] = host.text
+    return item
+
+
 def apply(current: dict, p: Program, *, whitebox: bool = False, today: str | None = None) -> Result:
     """``current`` (the workspace's scope.json) refreshed with ``p``. Rules the last import wrote are
     replaced; rules written by hand are kept."""
@@ -858,11 +866,15 @@ def apply(current: dict, p: Program, *, whitebox: bool = False, today: str | Non
         return [x for x in _strings(current.get(key)) if x not in before]
 
     hand_in, hand_out, hand_unlisted = hand("inScope"), hand("outOfScope"), hand("denyUnlisted")
+    # A hand-written in-scope row limited to a path can't be a rule (scope.PATH_ONLY): it would make
+    # scope.json invalid, so it moves to needsReview with the host it would take.
+    path_only = [x for x in hand_in if scope.canon_rule(x, "in").problem == scope.PATH_ONLY]
+    hand_in = [x for x in hand_in if x not in path_only]
     new = dict(current)
     new["inScope"] = list(dict.fromkeys(imp_in + hand_in))
     new["outOfScope"] = list(dict.fromkeys(imp_out + hand_out))
     new["denyUnlisted"] = list(dict.fromkeys(imp_unlisted + hand_unlisted))
-    new["needsReview"] = p.review()
+    new["needsReview"] = p.review() + [_path_only_review(x) for x in path_only]
     new["_needsReview_note"] = (
         "Listed by the program but NOT rules: the guard can't enforce them as written. Read "
         "each one and, if you need it, write the rule in inScope/outOfScope yourself."
