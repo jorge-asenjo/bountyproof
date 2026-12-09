@@ -265,7 +265,8 @@ def write_clone(dest: Path, files: dict[str, str] | None = None) -> Path:
 
 ROLES = ("discoverer", "validator", "judge")
 _DOSSIER = re.compile(r"notes[\\/]+dossiers[\\/]+([\w.-]+)\.md", re.IGNORECASE)
-_SHARD_LINE = re.compile(r"^\s*[-*]\s*`?([\w.-]+)`?\s*:", re.MULTILINE)
+_SHARD_LINE = re.compile(r"^\s*(?:[-*]|\d+[.)])\s*`?([\w.-]+)`?\s*:", re.MULTILINE)  # "- slug:" or "1. slug:"
+_AGENT_ID = re.compile(r"agentId:\s*(\w+)")
 
 
 def _events(lines: Iterable[str]) -> list[dict]:
@@ -300,6 +301,7 @@ def discovery(lines: Iterable[str], workspace: Path | None = None) -> dict:
     arrivals: list[tuple[int, str]] = []  # (step index at arrival, tool_use_id) for finished discoverers
     shards_written_at = None
     messaged = 0  # SendMessage calls: continuing an agent instead of spawning a new one
+    by_agent_id: dict[str, str] = {}  # agentId from a spawn's result -> its tool_use_id
     for e in _events(lines):
         kind = e.get("type")
         parent = e.get("parent_tool_use_id")
@@ -323,18 +325,30 @@ def discovery(lines: Iterable[str], workspace: Path | None = None) -> dict:
                         "step": len(steps),
                         "message": msg.get("id"),
                     }
+                if block.get("name") == "SendMessage":
+                    # A stopped agent picked up again (after --resume): its answer arrives under this call.
+                    target = spawns.get(by_agent_id.get(str(inp.get("to", "")), ""))
+                    if target:
+                        spawns[block.get("id", "")] = {**target, "continued": True}
                 written = _writes(block)
                 if "_shards" in written and shards_written_at is None:
                     shards_written_at = len(steps)
                 steps.append({"tool": block.get("name"), "dossiers": [w for w in written if w != "_shards"]})
                 if block.get("name") == "SendMessage":
                     messaged += 1
+        elif kind == "user" and not parent:
+            for block in (e.get("message") or {}).get("content") or []:
+                is_result = isinstance(block, dict) and block.get("type") == "tool_result"
+                if is_result and block.get("tool_use_id") in spawns:
+                    m = _AGENT_ID.search(json.dumps(block.get("content")))
+                    if m:
+                        by_agent_id[m.group(1)] = block["tool_use_id"]
         elif kind == "system" and e.get("subtype") == "task_notification" and e.get("status") == "completed":
             tid = e.get("tool_use_id")
             if spawns.get(tid, {}).get("role") == "discoverer":
                 arrivals.append((len(steps), tid))
 
-    discoverers = [s for s in spawns.values() if s["role"] == "discoverer"]
+    discoverers = [s for s in spawns.values() if s["role"] == "discoverer" and not s.get("continued")]
     # Spawned together = in the same assistant message (the prompt asks for one message).
     batches = Counter(s["message"] for s in discoverers)
     # For each discoverer that finished: main-loop calls made before a dossier was written.
@@ -386,7 +400,8 @@ def dossiers_on_disk(workspace: Path) -> dict:
     return {
         "shards_planned": len(planned),
         "shard_slugs": planned,
-        "dossier_files": files,
+        "dossier_files": [f for f in files if f in planned] if planned else files,
+        "other_files": [f for f in files if f not in planned] if planned else [],  # e.g. validation notes
         "dossiers_missing": sorted(set(planned) - set(files)),
     }
 

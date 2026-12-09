@@ -65,6 +65,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--shards", type=int, default=3, help="whitebox: `Max shards` in the hunt budget (default 3)")
     p.add_argument(
+        "--no-hunt-args",
+        action="store_true",
+        help="whitebox: plain /bountyproof:hunt (the budget only in STRATEGY.md, not as arguments)",
+    )
+    p.add_argument(
         "--resume-run",
         type=int,
         default=1,
@@ -129,6 +134,7 @@ def main(argv: list[str] | None = None) -> int:
             discoverer_model=args.discoverer_model,
             shards=args.shards,
             resume_run=args.resume_run,
+            hunt_args=not args.no_hunt_args,
             plugin_info=info,
         )
         print(f"== {args.suite}: {args.runs} run(s), model {args.model}, plugin {info['ref']} {info['commit'][:7]}")

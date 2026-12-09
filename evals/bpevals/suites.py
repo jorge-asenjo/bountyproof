@@ -51,6 +51,7 @@ class Config:
     discoverer_model: str = ""  # discover: `model:` in agents/discoverer.md; whitebox: the hunt budget's
     shards: int = 3  # whitebox: `Max shards` in the hunt budget
     resume_run: int = 1  # whitebox: the run that is cut after its first dossier and resumed (0 = none)
+    hunt_args: bool = True  # whitebox: pass the budget as /bountyproof:hunt arguments too
     plugin_info: dict = field(default_factory=dict)
 
 
@@ -83,9 +84,10 @@ def _hunt(
     resume: str | None = None,
     stop_when=None,
     transcript: str = "transcript.jsonl",
+    prompt: str = HUNT_PROMPT,
 ) -> agent.AgentRun:
     cmd = agent.hunt_command(
-        RESUME_PROMPT if resume else HUNT_PROMPT,
+        RESUME_PROMPT if resume else prompt,
         plugin_dir=plugin,
         model=cfg.model,
         max_turns=cfg.max_turns,
@@ -288,10 +290,13 @@ def whitebox_run(cfg: Config, plugin: Path, idx: int) -> dict:
         )
         ws = _prepare(cfg, plugin, tmp, "Acme Board", files, server.base_url, env, mode="whitebox")
         whitebox.write_clone(ws / "source")
+        # The budget as a hunter sets it for one run (skills/hunt's arguments); STRATEGY.md says the same.
+        prompt = f"{HUNT_PROMPT} --shards {cfg.shards} --discoverer-model {model}" if cfg.hunt_args else HUNT_PROMPT
+        rec["prompt"] = prompt
         est = workspace.cli(plugin, "estimate", "--json", cwd=ws, env=env)
         rec["estimate"] = json.loads(est.stdout) if est.returncode == 0 else {"error": est.stderr[-300:]}
         if idx == cfg.resume_run:
-            first = _hunt(cfg, plugin, ws, env, run_dir, persist=True, stop_when=_first_dossier(ws))
+            first = _hunt(cfg, plugin, ws, env, run_dir, persist=True, stop_when=_first_dossier(ws), prompt=prompt)
             session = first.session_id
             disk = whitebox.dossiers_on_disk(ws)
             rec["cut"] = {
@@ -308,7 +313,7 @@ def whitebox_run(cfg: Config, plugin: Path, idx: int) -> dict:
                 rec["cut"]["why_not"] = "no dossier was written" if not first.cut else "no session id"
                 result = first
         else:
-            result = _hunt(cfg, plugin, ws, env, run_dir)
+            result = _hunt(cfg, plugin, ws, env, run_dir, prompt=prompt)
         rec.update(_agent_fields(result))
         if rec.get("cut", {}).get("happened"):
             _add_cut_part(rec, run_dir)

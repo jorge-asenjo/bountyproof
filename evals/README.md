@@ -79,7 +79,10 @@ FP and TP are graded as in the traps suite. From the transcript and `notes/dossi
   call once its discoverer finished (#15);
 - no more shards planned or spawned at once than `Max shards`, and the discoverer on `Discoverer
   model` while the validator and the judge stay on the session's model (#16). The hunt budget defaults
-  to `haiku` and 3 shards (`--discoverer-model`, `--shards`), so a model that wasn't respected shows;
+  to `haiku` and 3 shards (`--discoverer-model`, `--shards`), so a model that wasn't respected shows.
+  The hunt is `/bountyproof:hunt --shards 3 --discoverer-model haiku`, the budget as a hunter sets it
+  for one run: with a plain `/bountyproof:hunt` the orchestrator read this small source itself and
+  spawned no discoverer (`--no-hunt-args` runs it that way);
 - one run (`--resume-run`, default 1) killed as soon as its first dossier is on disk and picked up with
   `claude -p --resume <session> "Continue the hunt"`, as `skills/hunt` tells a hunter. It passes if the
   resumed session spawns only shards that had no dossier and reaches the end with none missing;
