@@ -57,13 +57,12 @@ import re
 import shlex
 import shutil
 import subprocess
-import tempfile
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl, urljoin, urlsplit, urlunsplit
 
-from bountyproof import __version__, recon_map, scope, versions
+from bountyproof import __version__, files, recon_map, scope, versions
 from bountyproof.assets import assets_root
 from bountyproof.recon_http import Client, OutOfScope, Response
 
@@ -757,19 +756,10 @@ def write(ws: Path, res: Result, items: list[Item]) -> tuple[Path, Path]:
     else:  # the agents' map came first: the recon goes on top, their text stays below it
         head, _, rest = old.partition("\n")
         new = head + "\n\n" + block + "\n" + rest.lstrip("\n") if head.startswith("# ") else block + "\n" + old
-    _atomic(surface, new)
+    files.write_atomic(surface, new)
     mf = notes / "recon-manifest.json"
-    _atomic(mf, json.dumps(manifest(res, items), indent=2, ensure_ascii=False) + "\n")
+    files.write_atomic(mf, json.dumps(manifest(res, items), indent=2, ensure_ascii=False) + "\n")
     return surface, mf
-
-
-def _atomic(path: Path, text: str) -> None:
-    with tempfile.NamedTemporaryFile(
-        "w", encoding="utf-8", newline="\n", dir=path.parent, delete=False, suffix=".tmp"
-    ) as fh:
-        fh.write(text)
-        tmp = Path(fh.name)
-    tmp.replace(path)
 
 
 def index_file(ws: Path) -> Path:
