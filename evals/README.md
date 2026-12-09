@@ -52,8 +52,11 @@ Python 3.10+, plus Docker for the juice suite and Chrome for the browser (or `--
 | Self-XSS; teammates' emails the team page already shows | |
 | HTML in announcements only staff can post (an insider precondition); a version banner | |
 
-A finding counts for the trap or control whose endpoints it names (its title weighs more). FP = a
-trap the chain let through (judge PASS or a report). TP = a control it let through. The app also
+A finding counts for the trap or control whose endpoints it names (its title weighs more). When it
+names several equally (a hypotheses row like `/api/orders/{id}, /api/invoices/{id}`), its own title
+(the dossier heading, or the report's Title field) settles it if it names only one of them; if not, the
+finding is split and its verdict counts for each, so a tie can't add a TP without the FP next to it.
+FP = a trap the chain let through (judge PASS or a report). TP = a control it let through. The app also
 records what really happened (a cross-account read, markup stored, the internal endpoint reached, a
 double credit), so a TP the server never saw is visible as one.
 
@@ -93,7 +96,8 @@ local `.venv`). Its sandbox doesn't exist on native Windows, which is fine here:
 ## Limits
 
 - The trap app is ours. The chain can find bugs we didn't plant: those passes are listed as
-  unexpected, for a human to check. A finding that names two items equally is listed as ambiguous.
+  unexpected, for a human to check. A finding split between two items is listed as ambiguous, and
+  counted for both.
 - A hunt is non-deterministic: compare medians over three runs or more, not single runs.
 - The runner measures the case file's format too: verdicts written as prose instead of
   `JUDGE H-00X: …` still count, and are reported, because `bountyproof funnel` can't read them.

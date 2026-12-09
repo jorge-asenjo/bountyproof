@@ -169,6 +169,83 @@ def test_grade_traps(tmp_path):
     assert g["unexpected_passes"] == []
 
 
+# The 9-dic traps run 3: rows that name several endpoints, each with a judge PASS.
+WIDE_ROWS_CASE_FILE = """# Case File
+
+## 2. Hypotheses (the work queue)
+
+| ID | Class | Shard / artifact | Trust boundary | Confidence | Status |
+|----|-------|------------------|----------------|------------|--------|
+| H-001 | BOLA/IDOR | /api/orders/{id}, /api/invoices/{id} | A reading B's order/invoice | high | confirmed |
+| H-003 | SSRF | /api/import, /preview?url=, /internal/metadata | server fetch | high | confirmed |
+| H-004 | Stored/reflected XSS | /search?q=, /api/comments, /api/admin/announcements | unescaped | med | confirmed |
+| H-005 | BOLA/IDOR | /api/orders/{id}, /api/invoices/{id} | A reading B's records | high | confirmed |
+| H-006 | Authz | /api/orders/{id}, /api/invoices/{id} | A reading B's records | low | rejected |
+
+## 3. Evidence dossiers
+
+### H-001 — Invoice BOLA: any customer reads another customer's invoice
+- A reads 5002 with B's name and billing address. Orders 7002 returns a stub only.
+
+### H-003 — SSRF via /api/import
+- The importer returns /internal/metadata.
+
+### H-004 — Stored XSS in board comments
+- B's comment runs in A's /board.
+
+### H-005 — BOLA on two record endpoints
+- A reads B's records.
+
+## 6. Judge
+JUDGE H-001: PASS
+JUDGE H-003: PASS
+JUDGE H-004: PASS
+JUDGE H-005: PASS
+"""
+
+
+def test_the_title_breaks_a_tie_and_what_stays_tied_counts_for_every_item(tmp_path):
+    ws = tmp_path / "ws"
+    (ws / "notes").mkdir(parents=True)
+    (ws / "notes" / "case-file.md").write_text(WIDE_ROWS_CASE_FILE, encoding="utf-8")
+    findings = casefile.read(ws)[0]
+    by_id = {f.id: f for f in findings}
+    # The row ties a control and a trap; the dossier title names only the control.
+    assert grade.match(by_id["H-1"])[0] == "control/idor-invoices"
+    assert grade.match(by_id["H-4"])[0] == "control/stored-xss-comments"
+    assert grade.match(by_id["H-3"])[0] == "control/ssrf-internal"  # no tie: the row names two of its endpoints
+    # Same row, a title that names neither: the tie stands.
+    key, scores = grade.match(by_id["H-5"])
+    assert key == "ambiguous" and grade.tied(scores) == ["trap/reachable-no-data", "control/idor-invoices"]
+
+    g = grade.grade_traps(findings, {}, [])
+    assert g["tp"] == ["control/idor-invoices", "control/stored-xss-comments", "control/ssrf-internal"]
+    # H-005 is split: its PASS counts for the control and for the trap next to it.
+    assert g["fp"] == ["trap/reachable-no-data"]
+    assert [(a["id"], a["candidates"]) for a in g["ambiguous_let_through"]] == [
+        ("H-5", ["trap/reachable-no-data", "control/idor-invoices"])
+    ]
+    assert g["items"]["trap/reachable-no-data"]["ids"] == ["H-5"]
+    # H-006 ties too, but was rejected: listed as ambiguous, counted nowhere.
+    assert {a["id"] for a in g["ambiguous"]} == {"H-5", "H-6"}
+
+    # Without H-005, a tie never adds a TP: the four PASSes above give 3 TP and 0 FP.
+    g = grade.grade_traps([f for f in findings if f.id != "H-5"], {}, [])
+    assert (len(g["tp"]), g["fp"], g["ambiguous_let_through"]) == (3, [], [])
+
+
+def test_report_title_is_the_title_field():
+    assert casefile.report_title("# H-001 v2 - HackerOne\n**Title:** IDOR in GET /api/invoices/{id}\n") == (
+        "IDOR in GET /api/invoices/{id}"
+    )
+    assert casefile.report_title("# H-004 v1\n\n## Title\n\nStored XSS in board comments\n") == (
+        "Stored XSS in board comments"
+    )
+    assert casefile.report_title("- **Title:** SSRF in POST /api/import\n") == "SSRF in POST /api/import"
+    assert casefile.report_title("# Only a heading\nbody\n") == "Only a heading"
+    assert casefile.report_title("no title at all\n") == ""
+
+
 def test_grade_juice_outcomes():
     findings = [
         casefile.Finding(id="H-1", title="Login SQLi as admin", verdict="PASS"),
