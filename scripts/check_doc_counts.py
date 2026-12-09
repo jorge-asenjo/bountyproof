@@ -10,7 +10,7 @@ Two kinds of check:
 2. Eval numbers. A block between
        <!-- bp:baseline traps labels="main baseline, 05 recon in code" -->
        <!-- /bp:baseline -->
-   holds those rows of that suite's table in evals/BASELINE.md (suites: traps, juice, judge), copied
+   holds those rows of that suite's table in evals/BASELINE.md (suites: traps, whitebox, juice, judge), copied
    with the table's header. `--write` fills the blocks; CI fails if one differs from BASELINE.md.
    BASELINE.md itself is written by `python evals/run.py`, never by hand.
 
@@ -31,7 +31,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ["README.md", "README.es.md", "CONTRIBUTING.md", "evals/README.md", "evals/BASELINE.md", "docs/**/*.md"]
-SUITE_HEADINGS = {"traps": "Traps", "juice": "Juice Shop", "judge": "Judge cases"}
+SUITE_HEADINGS = {
+    "traps": "Traps",
+    "whitebox": "White-box traps",
+    "juice": "Juice Shop",
+    "judge": "Judge cases",
+}
 BLOCK = re.compile(
     r'(<!-- bp:baseline (?P<suite>\w+) labels="(?P<labels>[^"]*)" -->\n)(?P<body>.*?)(<!-- /bp:baseline -->)',
     re.S,
