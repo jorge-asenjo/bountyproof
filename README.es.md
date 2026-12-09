@@ -305,7 +305,7 @@ te avisa con «NOT checked» y lo apunta en el registro.
 | De la 1 a la 4d | `/bountyproof:hunt` | orquestador | solo para al confirmar el scope y al enviar |
 | 0 Setup | `/bountyproof:setup` | orquestador | reglas del programa, modelo de amenazas, mapa de confianza, `scope.json` |
 | 1 Recon | `/bountyproof:recon` | `bountyproof recon` y subagentes de solo lectura | mapa de la superficie, endpoints repartidos por ficha |
-| 2 Descubrimiento | `/bountyproof:discover` | `bountyproof estimate` y después `discoverer` × shard (Sonnet por defecto) | el coste antes de empezar y pistas con dossier, guardadas según llegan |
+| 2 Descubrimiento | `/bountyproof:discover` | `bountyproof estimate` y después `discoverer` × shard | el coste antes de empezar y pistas con dossier, guardadas según llegan |
 | 3 Validación | `/bountyproof:validate` | `validator` | confirmed / rejected / needs_validation |
 | 3b Juez | `/bountyproof:judge` | `judge` | PASS / NEEDS_VALIDATION / DISCARD |
 | 4a Borrador | `/bountyproof:draft` | orquestador | v1 con hechos verificados, `[MISSING]` donde falta algo |

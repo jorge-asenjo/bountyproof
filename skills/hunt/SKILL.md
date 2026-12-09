@@ -77,8 +77,8 @@ human gates below. This is the one-command version of running `/bountyproof:reco
     (for a `needs_validation` item, its one missing fact).
 
 ## Throughout
-- Models per role: discoverers run on the budget's `Discoverer model` (Sonnet by default); the
-  validator and the judge run on this session's model, so start the hunt on the best one you have.
+- Models per role: discoverers run on the budget's `Discoverer model` (this session's by default); the
+  validator and the judge always run on this session's model, so start the hunt on the best one you have.
 - Shared memory is `notes/case-file.md`, not this chat. Write a canonical summary there between phases.
 - Discovery, validation and judging stay separate roles: never let one agent confirm its own finding;
   always a fresh judge.

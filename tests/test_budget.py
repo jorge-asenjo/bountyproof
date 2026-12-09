@@ -16,7 +16,7 @@ def _source(ws, files):
 
 def test_new_workspace_has_the_default_budget(make_ws):
     plan = budget.read_budget(make_ws("whitebox"))
-    assert (plan.model, plan.shards, plan.source) == ("sonnet", 4, "STRATEGY.md")
+    assert (plan.model, plan.shards, plan.source) == ("inherit", 4, "STRATEGY.md")
 
 
 def test_budget_reads_strategy_and_ignores_bad_values(tmp_path):
@@ -82,8 +82,10 @@ def test_cli_estimate_overrides_and_json(make_ws, capsys):
         cli.main(["estimate", str(ws), "--shards", "9"])
 
 
-def test_discoverer_runs_on_a_cheaper_model_by_default():
+def test_discoverer_keeps_the_session_model_by_default():
+    # Sonnet as the default discoverer let more look-alikes through in the discover evals (6/9 vs 8/9 on
+    # Opus), so it didn't go in: the agent sets no model and the budget says inherit.
     from pathlib import Path
 
     head = (Path(__file__).resolve().parents[1] / "agents" / "discoverer.md").read_text(encoding="utf-8")
-    assert "\nmodel: sonnet\n" in head.split("\n---\n", 1)[0] + "\n"
+    assert "model:" not in head.split("\n---\n", 1)[0]

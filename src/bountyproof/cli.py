@@ -416,7 +416,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("estimate", help="before discovery: size the source and the shards (no agents, no tokens)")
     p.add_argument("workspace", nargs="?", default=".")
     p.add_argument("--shards", type=_shards, help="shards to plan for (default: STRATEGY.md, else 4)")
-    p.add_argument("--model", choices=budget.MODELS, help="discoverer model (default: STRATEGY.md, else sonnet)")
+    p.add_argument("--model", choices=budget.MODELS, help="discoverer model (default: STRATEGY.md, else the session's)")
     p.add_argument("--json", action="store_true", help="print the numbers as JSON")
     p.set_defaults(func=cmd_estimate)
 
