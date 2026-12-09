@@ -134,7 +134,9 @@ def test_the_source_behaves_like_the_app_that_runs(tmp_path):
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
 def test_clone_is_tagged_with_the_running_version(tmp_path):
     repo = whitebox.write_clone(tmp_path / "source")
-    tag = subprocess.run(["git", "describe", "--tags"], cwd=repo, capture_output=True, text=True, check=True)
+    tag = subprocess.run(
+        ["git", "describe", "--tags"], cwd=repo, capture_output=True, text=True, encoding="utf-8", check=True
+    )
     assert tag.stdout.strip() == whitebox.TAG == "v" + trap_app.PUBLIC_CONFIG["version"]
     assert (repo / "acme_board" / "server.py").is_file()
 
@@ -168,9 +170,16 @@ def _spawn(tid, shard):
     return _tool("Agent", tid, subagent_type="bountyproof:discoverer", model="haiku", description=shard)
 
 
+def _launched(tid, agent_id):
+    text = f"Async agent launched successfully. agentId: {agent_id} (internal)"
+    return {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": tid, "content": text}]}}
+
+
 TRANSCRIPT = [
     _assistant([_tool("Write", "w0", file_path="notes/dossiers/_shards.md", content="- billing: x\n")], "m0"),
     _assistant([_spawn("d1", "billing"), _spawn("d2", "board")], "m1"),
+    _launched("d1", "a111"),
+    _launched("d2", "a222"),
     _assistant([{"type": "text", "text": "reading"}], "s1", model="claude-haiku-5-5", parent="d1", out=3),
     _assistant([{"type": "text", "text": "reading more"}], "s1", model="claude-haiku-5-5", parent="d1", out=40),
     _assistant([{"type": "text", "text": "board"}], "s2", model="claude-haiku-5-5", parent="d2", out=20),
@@ -324,13 +333,16 @@ def test_whitebox_stats_from_a_cut_and_resumed_run(tmp_path):
     run_dir = tmp_path / "run-1"
     ws = run_dir / "workspace"
     (ws / "notes" / "dossiers").mkdir(parents=True)
-    (ws / "notes" / "dossiers" / "_shards.md").write_text("- billing: x\n- board: y\n", encoding="utf-8")
-    for slug in ("billing", "board"):
+    (ws / "notes" / "dossiers" / "_shards.md").write_text(
+        "# Shard plan\n1. billing: invoices\n2. board: comments\n", encoding="utf-8"
+    )
+    for slug in ("billing", "board", "C-1-validation"):
         (ws / "notes" / "dossiers" / f"{slug}.md").write_text("x", encoding="utf-8")
-    first = TRANSCRIPT[:7]  # cut after billing.md was written, board's discoverer still running
-    resumed = [
-        _assistant([_tool("SendMessage", "sm", to="d2", message="continue")], "r0"),
-        _done("d2"),
+    first = TRANSCRIPT[:9]  # cut after billing.md was written, board's discoverer still running
+    resumed = [  # the stopped agent is picked up with SendMessage; its answer comes back under that call
+        _assistant([_tool("SendMessage", "sm", to="a222", message="continue")], "r0"),
+        _assistant([{"type": "text", "text": "board"}], "s9", model="claude-haiku-5-5", parent="sm", out=5),
+        _done("sm"),
         _assistant([_tool("Write", "w2", file_path="notes/dossiers/board.md", content="...")], "r1"),
     ]
     (run_dir / "transcript.jsonl").write_text("\n".join(json.dumps(e) for e in first), encoding="utf-8")
@@ -342,7 +354,8 @@ def test_whitebox_stats_from_a_cut_and_resumed_run(tmp_path):
         "agent": {"subtype": "success", "error": ""},
     }
     stats = suites.whitebox_stats(run_dir, ws, rec)
-    assert stats["discoverers"] == 2 and stats["within_shard_cap"] is True
+    assert stats["discoverers"] == 2 and stats["within_shard_cap"] is True  # the SendMessage isn't a new spawn
+    assert stats["shard_slugs"] == ["billing", "board"] and stats["other_files"] == ["C-1-validation"]
     assert stats["discoverer_models_used"] == ["claude-haiku-5-5"]
     # d2 was spawned before the cut and finished after it: its dossier was the resumed session's first write.
     assert stats["calls_before_save"] == [0, 0] and stats["saved_on_arrival"] == 2
