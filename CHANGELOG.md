@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.2.1 (2026-12-09)
+
+What the first real hunt taught. On a real white-box program the judge stopped every lead that
+wasn't proven, but the hunt cost about three 5-hour windows and two cuts nearly lost the discovery
+work. This release fixes that before the next hunt.
+
+**Hunting**
+- A cut hunt keeps its discovery work. The orchestrator writes the shard plan to
+  `notes/dossiers/_shards.md` before spawning discoverers and saves each dossier to
+  `notes/dossiers/<slug>.md` the moment it arrives; a new run spawns only the missing shards. The
+  hunt skill explains how to resume: `--resume`, then a message to each agent that was still
+  running. (#15)
+- A hunt budget in `STRATEGY.md`: `Max shards` (default 4) and `Discoverer model`.
+  `/bountyproof:hunt --shards N --discoverer-model M` overrides them for one run. (#16)
+- `bountyproof estimate`: before discovery, the size of the source (files, lines, tokens of code per
+  shard) and a rough size band, with no agents and no tokens. The hunt shows it first. (#16)
+- The discoverer keeps the session's model by default. A new eval suite put one discoverer on three
+  fictional shards: Opus and Sonnet found every real bug, but Sonnet pushed a look-alike in all three
+  runs of one case (8/9 correct runs against 6/9), so a cheaper default didn't go in. It stays an
+  option. (#16)
+- White-box: `bountyproof recon` compares the version the in-scope host shows (version headers, a
+  generator tag, the usual version endpoints) with each clone's tag. On a mismatch it says what to do
+  next: check out the matching tag, or write `notes/version-delta.md` from the release notes, which
+  every discoverer gets. Phase 0 clones with tags and records both versions. (#17)
+- The white-box template ignores `source/*/`, so cloned repos aren't recorded as embedded
+  repositories. (#14)
+
+**Scope and recon**
+- The HackerOne MCP pages through a program's whole scope. It stopped at 100 assets, and on a big
+  program the out-of-scope rules come last. It returns `scope_returned` next to `scope_total` and warns
+  when they differ.
+- An OpenAPI path key such as `@other.host/x` can no longer change the host the recon builds.
+- Tests for holes found upstream, all already closed in our guard: a CIDR with a `#` comment, a rule
+  with a note after it, an `@` in a rule's path, `host/**` as an exclusion, and a text field where a
+  list goes; OpenID discovery endpoints going through the scope; the first curl quoting shell
+  metacharacters from the site.
+- `scope.json` and the hunter profile are written atomically. A cut halfway used to leave a broken
+  `scope.json`, which blocks every network command.
+
+**Evals and CI**
+- `python evals/run.py --suite discover --discoverer-model <model>`: the new discoverer suite.
+- CI checks that the package, the plugin, the changelog and, at release, the tag state the same
+  version, and that the installed wheel reports it.
+
+Credit for the upstream fixes: [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter)
+#259, #270, #277, #279, #292, #304 and GHSA-pmmw.
+
 ## 0.2.0 (2026-12-02)
 
 Measured, not claimed: three eval suites with one command, and a baseline every change is compared
