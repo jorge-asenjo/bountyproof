@@ -597,10 +597,12 @@ def first_request(item: Item, ua: str, headers: dict[str, str]) -> str:
     query = [f"{k}=1" for k, where in item.params.items() if where == "query"]
     if query:
         url += "?" + "&".join(query)
-    parts = ["curl", "-sS", "-i", "-A", shlex.quote(ua)]
+    # -g: brackets and braces in the URL (?filter[name]=1) are literal, not a curl glob that fails or
+    # fans out; --: the URL can't be read as an option (Claude-BugHunter 0c4387d).
+    parts = ["curl", "-sS", "-i", "-g", "-A", shlex.quote(ua)]
     for k, v in headers.items():
         parts += ["-H", shlex.quote(f"{k}: {v}")]
-    parts.append(shlex.quote(url))
+    parts += ["--", shlex.quote(url)]
     cmd = " ".join(parts)
     body = [k for k, where in item.params.items() if where != "query"]
     if item.method != "GET":
