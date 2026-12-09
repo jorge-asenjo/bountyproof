@@ -449,7 +449,16 @@ def _h1_entry(t: dict, side: str) -> Entry:
 def program_from_record(platform: str, rec: dict) -> Program:
     """One bounty-targets-data program record -> Program."""
     platform = PLATFORMS.get(platform, platform)
+    if not isinstance(rec, dict):
+        raise ScopeImportError(f"a {platform} record that is not an object: the dump is malformed")
     targets = rec.get("targets") or {}
+    if not isinstance(targets, dict):
+        raise ScopeImportError(f"{platform} record: 'targets' is not an object: the dump is malformed")
+    for key in ("in_scope", "out_of_scope"):
+        items = targets.get(key) or []
+        if not isinstance(items, list) or not all(isinstance(t, dict) for t in items):
+            # walking a string would make one asset per letter (Claude-BugHunter c978ee6 / #279)
+            raise ScopeImportError(f"{platform} record: '{key}' is not a list of assets: the dump is malformed")
     p = Program(
         platform=platform,
         handle=_record_handle(platform, rec),
