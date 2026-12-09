@@ -24,6 +24,7 @@ runs. TP = controls it let through, over controls × runs.
 | 2026-11-30 | 05 recon in code | `worktree` 1f610e0 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 3/12 (25%) | 3 → 2 → 1 | 37 | 163k / 36k / 2.3M | 5.0 |
 | 2026-12-01 | 05 recon in code (2) | `worktree` acd93a7 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 7/12 (58%) | 4 → 3 → 2 | 45 | 206k / 53k / 3.2M | 6.9 |
 | 2026-12-02 | v0.2 main | `main` fc7f303 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 4/12 (33%) | 2 → 2 → 1 | 25 | 113k / 23k / 999k | 4.3 |
+| 2026-12-09 | 0.2.1 (rama 10) | `worktree` 9455107 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 2/12 (17%) | 5 → 3 → 1 | 31 | 161k / 33k / 1.8M | 7.1 |
 
 ## Juice Shop
 
@@ -49,6 +50,7 @@ plugin. A case is OK when every run with the plugin got the expected verdict.
 | 2026-11-27 | main, the 6 new 03 cases | `main` e820a39 | `claude-sonnet-5-5` | 3 | 3/6 | 14/18 | 0/0 | $1.68 |
 | 2026-11-28 | 03 judge and validator | `worktree` 9d39c4e | `claude-sonnet-5-5` | 3 | 15/15 | 45/45 | 0/0 | $3.79 |
 | 2026-12-03 | v0.2 main | `main` fc7f303 | `claude-sonnet-5-5` | 3 | 14/15 | 44/45 | 0/0 | $3.80 |
+| 2026-12-09 | 0.2.1 (rama 10) | `worktree` 9455107+ | `claude-sonnet-5-5` | 3 | 15/15 | 45/45 | 0/0 | $3.73 |
 
 ## Discoverer cases
 

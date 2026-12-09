@@ -41,6 +41,8 @@ work. This release fixes that before the next hunt.
 
 **Evals and CI**
 - `python evals/run.py --suite discover --discoverer-model <model>`: the new discoverer suite.
+- Measured on this release: no trap let through (0/48) and the judge right in 15 of 15 cases (45/45
+  runs; 14 of 15 on 0.2.0). Rows in `evals/BASELINE.md`.
 - CI checks that the package, the plugin, the changelog and, at release, the tag state the same
   version, and that the installed wheel reports it.
 
