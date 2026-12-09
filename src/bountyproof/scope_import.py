@@ -218,6 +218,37 @@ def _strip_emphasis(s: str) -> str:
     return m.group(2).strip() if m else s
 
 
+def _unwrap_markdown(s: str) -> str:
+    """An excluded asset written in markdown -> the bare identifier(s), so the exclusion becomes a deny
+    rule instead of waiting in needsReview while the guard lets the host through. Out-of-scope side
+    only: denying the wrong host there is the safe mistake. ``[text](url)`` denies both when they differ.
+    Same idea as Claude-BugHunter f7b93b2."""
+    for _ in range(3):  # nested: **[x](y)**, ~~<x>~~
+        t = s.strip()
+        link = re.fullmatch(r"\[([^\[\]]+)\]\(([^()\s]+)\)", t)
+        if link:
+            text, url = link.group(1).strip().strip("`"), link.group(2)
+            same = _SCHEME.sub("", text).split("/")[0].lower() == _SCHEME.sub("", url).split("/")[0].lower()
+            t = url if same or re.search(r"\s", text) else f"{text},{url}"
+        else:
+            m = (
+                re.fullmatch(r"<([^<>\s]+\.[^<>\s]+)>", t)
+                or re.fullmatch(r"~~(.+?)~~", t)
+                or re.fullmatch(r"\(([^()\s]+)\)", t)
+            )
+            if m:
+                t = m.group(1).strip()
+            elif t.startswith("//"):
+                t = t[2:]
+            elif re.match(r"^[a-z][a-z0-9+.-]*:/[^/]", t, re.I):
+                t = t.replace(":/", "://", 1)
+        t = _strip_emphasis(t)
+        if t == s:
+            break
+        s = t
+    return s
+
+
 def _canon(rule: str, side: str) -> tuple[str | None, str]:
     """A candidate rule through the guard's own parser: (rule text, "") or (None, why not)."""
     c = scope.canon_rule(rule, "out" if side == "out" else "in")
@@ -329,6 +360,8 @@ def classify(raw: object, asset_type: object, side: str, host_typed: bool | None
     """One program asset -> an Entry (rule / review / other). ``host_typed`` overrides the type lookup."""
     e = Entry(side=side, raw=_one_line(raw, 200), asset_type=str(asset_type or ""))
     s = _strip_emphasis(_clean(raw))
+    if side == "out":
+        s = _unwrap_markdown(s)
     typ = e.asset_type.lower()
     hosty = typ in HOST_TYPES if host_typed is None else host_typed
     if not s:
