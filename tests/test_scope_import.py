@@ -209,6 +209,21 @@ Rewards
 """
 
 
+@pytest.mark.parametrize("platform", ["hackerone", "bugcrowd", "intigriti", "yeswehack"])
+@pytest.mark.parametrize(
+    "rec",
+    [
+        {"handle": "acme", "targets": {"in_scope": "app.example.com", "out_of_scope": []}},
+        {"handle": "acme", "targets": {"in_scope": [], "out_of_scope": "admin.example.com"}},
+        {"handle": "acme", "targets": {"in_scope": ["app.example.com"]}},
+        {"handle": "acme", "targets": "app.example.com"},
+    ],
+)
+def test_a_malformed_record_is_a_clear_error_not_a_crash(platform, rec):
+    with pytest.raises(si.ScopeImportError, match="malformed"):
+        si.program_from_record(platform, rec)
+
+
 def test_pasted_text_in_either_column_order():
     p = si.program_from_text(TEXT, name="acme")
     assert p.rules("in") == ["*.example.com", "192.0.2.0/28"]
