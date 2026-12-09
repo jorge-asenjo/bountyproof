@@ -13,6 +13,7 @@ import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from bountyproof import files
 from bountyproof.machine import Machine
 from bountyproof.workspace import PLATFORMS
 
@@ -86,8 +87,7 @@ def load() -> Profile | None:
 
 def save(prof: Profile) -> Path:
     file = path()
-    file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(json.dumps(asdict(prof), indent=2) + "\n", encoding="utf-8")
+    files.write_atomic(file, json.dumps(asdict(prof), indent=2) + "\n")
     return file
 
 

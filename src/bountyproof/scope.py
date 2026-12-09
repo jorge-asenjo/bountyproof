@@ -21,6 +21,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from bountyproof import files
 from bountyproof.assets import hook_path
 
 SCOPE_LISTS = ("inScope", "outOfScope", "denyUnlisted")
@@ -538,7 +539,7 @@ def load(scope_file: Path) -> dict:
 
 
 def save(scope_file: Path, scope: dict) -> None:
-    scope_file.write_text(json.dumps(scope, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    files.write_atomic(scope_file, json.dumps(scope, indent=2, ensure_ascii=False) + "\n")
 
 
 def _canon(values: object) -> str:
