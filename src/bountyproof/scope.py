@@ -371,6 +371,16 @@ def _wild_rule(s: str, side: str) -> Canon:
     return Canon(Rule("glob", s))
 
 
+# An in-scope entry limited to a path (``admin.example.com/api/*``) would let the whole host through:
+# the guard sees hosts, not paths. It can't be enforced as written, so it closes the guard (decision of
+# the 02: in doubt, deny). Only a path that means the whole host is read as the host.
+WHOLE_HOST_PATHS = ("", "/", "/*", "/**")
+PATH_ONLY = (
+    "only a path of this host is in scope, and the guard checks hosts, not paths: "
+    "put the bare host in inScope if the program allows testing all of it"
+)
+
+
 def canon_rule(rule: object, side: str = "in") -> Canon:
     """One scope.json entry → the rule the guard enforces, or why it can't be enforced exactly."""
     if not isinstance(rule, str):
@@ -389,6 +399,8 @@ def canon_rule(rule: object, side: str = "in") -> Canon:
         return _cidr_rule(cidr.group(1), int(cidr.group(2)))
     cut = re.search(r"[/?#]", s)
     if cut:
+        if side == "in" and s[cut.start() :].split("#")[0] not in WHOLE_HOST_PATHS:
+            return Canon(problem=PATH_ONLY)
         s = s[: cut.start()]  # scope is per host: a path can't be enforced, the host is
     at = s.split("@")
     if len(at) > 2:

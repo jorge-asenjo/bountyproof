@@ -271,6 +271,24 @@ def test_reimport_refreshes_imported_rules_and_keeps_the_hand_written_ones(make_
     assert second.scope["needsReview"] == []
 
 
+def test_a_hand_written_path_row_moves_to_review_on_import():
+    """`admin.example.com/api/*` in inScope would let the whole host through: the guard sees no paths."""
+    res = si.apply({"inScope": ["manual.example.com", "admin.example.com/api/*"]}, program())
+    assert "admin.example.com/api/*" not in res.scope["inScope"]
+    assert "manual.example.com" in res.scope["inScope"]
+    row = next(r for r in res.scope["needsReview"] if r["asset"] == "admin.example.com/api/*")
+    assert row["side"] == "in" and row["suggest"] == "admin.example.com"
+    assert "guard checks hosts, not paths" in row["why"]
+    assert scope.compile_scope(res.scope).errors == []  # the imported scope.json is valid again
+
+
+def test_confirm_refuses_a_path_limited_in_scope_row(make_ws, monkeypatch, capsys):
+    ws = make_ws(inScope=["app.example.com", "admin.example.com/api/*"])
+    code, out, _ = run(["scope", "confirm", "--yes"], monkeypatch, ws, capsys)
+    assert code == 1 and "admin.example.com/api/*" in out and "not paths" in out
+    assert not scope.is_confirmed(scope.load(ws / "notes" / "scope.json"))
+
+
 def test_a_hand_rule_the_program_excludes_is_reported():
     res = si.apply({"inScope": ["legacy.api.example.com"]}, program())
     assert res.conflicts == ["legacy.api.example.com"]
