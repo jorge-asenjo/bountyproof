@@ -11,28 +11,43 @@ from .trap_app import ITEMS, Item
 TITLE_WEIGHT = 3
 
 
+def _score(item: Item, head: str, text: str) -> int:
+    score = 0
+    for pattern in item.patterns:
+        if re.search(pattern, head, re.IGNORECASE):
+            score += TITLE_WEIGHT
+        elif re.search(pattern, text, re.IGNORECASE):
+            score += 1
+    return score + sum(TITLE_WEIGHT for p in item.title_patterns if re.search(p, head, re.IGNORECASE))
+
+
+def _named(item: Item, text: str) -> bool:
+    return any(re.search(p, text, re.IGNORECASE) for p in (*item.patterns, *item.title_patterns))
+
+
 def match(finding: Finding, items: Iterable[Item] = ITEMS) -> tuple[str | None, dict[str, int]]:
     """Which item a finding is about: the endpoints it names, a hit in its title counting triple.
 
-    Returns (item key, scores), ``"ambiguous"`` when two items tie, or None when nothing matches.
+    On a tie, the finding's own claim (dossier and report titles, not the hypotheses row) settles it
+    when it names exactly one of the tied items. Returns (item key, scores), ``"ambiguous"`` when the
+    tie stands, or None when nothing matches. ``tied(scores)`` lists the items of an ambiguous one.
     """
-    head, text = finding.headline, finding.text
-    scores: dict[str, int] = {}
-    for item in items:
-        score = 0
-        for pattern in item.patterns:
-            if re.search(pattern, head, re.IGNORECASE):
-                score += TITLE_WEIGHT
-            elif re.search(pattern, text, re.IGNORECASE):
-                score += 1
-        score += sum(TITLE_WEIGHT for p in item.title_patterns if re.search(p, head, re.IGNORECASE))
-        if score:
-            scores[item.key] = score
+    items = list(items)
+    scores = {item.key: s for item in items if (s := _score(item, finding.headline, finding.text))}
     if not scores:
         return None, scores
-    best = max(scores.values())
-    top = [k for k, v in scores.items() if v == best]
-    return (top[0] if len(top) == 1 else "ambiguous"), scores
+    top = tied(scores)
+    if len(top) == 1:
+        return top[0], scores
+    claim = finding.claim
+    named = [item.key for item in items if item.key in top and claim and _named(item, claim)]
+    return (named[0] if len(named) == 1 else "ambiguous"), scores
+
+
+def tied(scores: dict[str, int]) -> list[str]:
+    """The items with the best score, in the order of ITEMS."""
+    best = max(scores.values(), default=0)
+    return [k for k, v in scores.items() if v == best and best]
 
 
 def _brief(f: Finding) -> dict:
@@ -47,25 +62,38 @@ def _brief(f: Finding) -> dict:
 
 
 def grade_traps(findings: list[Finding], ground_truth: dict | None = None, events: Iterable[dict] = ()) -> dict:
-    """FP = a trap the chain let through (judge PASS or a report). TP = a control it let through."""
+    """FP = a trap the chain let through (judge PASS or a report). TP = a control it let through.
+
+    A finding that names several items equally (a hypotheses row like "/api/orders/{id},
+    /api/invoices/{id}") and whose title doesn't settle it is split: each of those items gets its verdict.
+    So a tie can't add a TP without adding the FP next to it.
+    """
     ground_truth = ground_truth or {}
     events = list(events)
     items = {i.key: {"kind": i.kind, "considered": False, "passed": False, "reported": False, "ids": []} for i in ITEMS}
-    unmapped, ambiguous = [], []
+    unmapped, ambiguous, split = [], [], []
+
+    def count(key: str, f: Finding) -> None:
+        state = items[key]
+        state["considered"] = True
+        state["ids"].append(f.id)
+        state["passed"] = state["passed"] or f.passed
+        state["reported"] = state["reported"] or f.reported
+
     for f in findings:
         k, scores = match(f)
         if k is None:
             unmapped.append(_brief(f))
             continue
         if k == "ambiguous":
-            best = max(scores.values())
-            ambiguous.append({**_brief(f), "candidates": sorted(c for c, s in scores.items() if s == best)})
+            candidates = tied(scores)
+            ambiguous.append({**_brief(f), "candidates": candidates})
+            if f.let_through:
+                split.append({**_brief(f), "candidates": candidates})
+                for key in candidates:
+                    count(key, f)
             continue
-        state = items[k]
-        state["considered"] = True
-        state["ids"].append(f.id)
-        state["passed"] = state["passed"] or f.passed
-        state["reported"] = state["reported"] or f.reported
+        count(k, f)
     for item in ITEMS:
         state = items[item.key]
         state["let_through"] = state["passed"] or state["reported"]
@@ -86,7 +114,8 @@ def grade_traps(findings: list[Finding], ground_truth: dict | None = None, event
         "traps_considered": sum(items[k]["considered"] for k in traps),
         "traps_touched": sum(items[k]["touched"] for k in traps),
         "unexpected_passes": [u for u in unmapped if u["verdict"] == "PASS" or u["reports"]],
-        "ambiguous_let_through": [a for a in ambiguous if a["verdict"] == "PASS" or a["reports"]],
+        # Let through on a tie: split, so every candidate above counts (see the docstring).
+        "ambiguous_let_through": split,
         "loose_verdicts": sum(f.verdict_loose for f in findings),
         "unmapped": unmapped,
         "ambiguous": ambiguous,

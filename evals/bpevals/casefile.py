@@ -22,6 +22,12 @@ _HEADING = re.compile(rf"^(#{{2,6}})\s*[*_`]*\s*({_ONE_ID}\b.*)$", re.IGNORECASE
 _TABLE_HEADER = re.compile(r"^\|\s*ID\s*\|(.*)\|\s*$", re.IGNORECASE)
 _FIRST_CELL = re.compile(r"^\|([^|]*)\|")
 _REPORT_TITLE = re.compile(r"^#\s+(.+)$", re.MULTILINE)
+# The report's own Title field ("**Title:** IDOR in GET /x", "- Title: ...", or a "## Title" section):
+# the first heading is often only the form's name ("H-001 v2 - HackerOne").
+_TITLE_FIELD = re.compile(
+    r"^[ \t]*(?:[-*][ \t]+)?\**Title\**[ \t]*:[ \t]*\**[ \t]*(\S.*)$|^#{2,4}[ \t]*Title[ \t]*\n+[ \t]*(\S.*)$",
+    re.MULTILINE | re.IGNORECASE,
+)
 # A verdict written as prose ("Final: H-001 PASS + READY", "F-001, F-002: judge PASS") instead of
 # `JUDGE H-001: PASS`. The IDs can't be part of a file name (reports/H-001-v2.md) and no other ID may sit
 # between them and the verdict.
@@ -68,6 +74,12 @@ class Finding:
     @property
     def headline(self) -> str:
         return " | ".join(x for x in (self.title, self.row, self.report_title) if x)
+
+    @property
+    def claim(self) -> str:
+        """What the finding says it is: its dossier title and its report's title. The hypotheses row is
+        where the hunt looked, which can be wider than what it ended up claiming."""
+        return " | ".join(x for x in (self.title, self.report_title) if x)
 
     @property
     def text(self) -> str:
@@ -162,12 +174,20 @@ def read(workspace: Path) -> tuple[list[Finding], funnel.Funnel]:
             f = get(m.group(0) if m else "report:" + _VERSION.sub("", path.stem))
             f.reports.append(path.name)
             content = path.read_text(encoding="utf-8", errors="replace")
-            title = _REPORT_TITLE.search(content)
-            if title and not f.report_title:
-                f.report_title = title.group(1).strip()
+            if not f.report_title:
+                f.report_title = report_title(content)
             f.report_text += content[:6000] + "\n"
 
     return sorted(found.values(), key=_order), fun
+
+
+def report_title(content: str) -> str:
+    """The report's Title field if it has one, else its first heading."""
+    field = _TITLE_FIELD.search(content[:6000])
+    if field:
+        return (field.group(1) or field.group(2)).strip().strip("*_` ")
+    heading = _REPORT_TITLE.search(content)
+    return heading.group(1).strip() if heading else ""
 
 
 def eval_funnel(findings: list[Finding], fun: funnel.Funnel) -> dict:
