@@ -49,6 +49,9 @@ human gates below. This is the one-command version of running `/bountyproof:reco
 8. **Judge** - follow `prompts/03b-evidence-judge.md`. First run `bountyproof evidence verify` (or
    `python "${CLAUDE_PLUGIN_ROOT}/scripts/bountyproof.py" evidence verify`), then spawn a fresh
    `bountyproof:judge` agent and write its PASS / NEEDS_VALIDATION / DISCARD verdicts into `notes/case-file.md`.
+   Spawn the judge in the foreground (`run_in_background: false`) where the Agent tool allows it. Either
+   way, wait until it has returned a verdict for every finding you sent: never write the summary, move
+   on or end the hunt while it is still running. A finding it skipped goes back to it, not to you.
 
 ## Report every PASS finding (autonomous loop)
 9. For each finding whose judge verdict is PASS, strongest first, run the full report trio without
@@ -79,6 +82,9 @@ human gates below. This is the one-command version of running `/bountyproof:reco
 ## Throughout
 - Models per role: discoverers run on the budget's `Discoverer model` (this session's by default); the
   validator and the judge always run on this session's model, so start the hunt on the best one you have.
+- Headless (`claude -p`): the hunt ends when the last turn ends. The workspace's `.claude/settings.json`
+  sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` to `0` so background agents are waited for instead of
+  stopped after 10 minutes; still, end a turn only to wait for agents you started, never with one unread.
 - Shared memory is `notes/case-file.md`, not this chat. Write a canonical summary there between phases.
 - Discovery, validation and judging stay separate roles: never let one agent confirm its own finding;
   always a fresh judge.
