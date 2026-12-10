@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.2 (2026-12-09)
+## 0.2.2 (2026-12-10)
 
 Loose ends from 0.2.1: a headless hunt that ended before the judge did, scope rows the guard read
 wider than written, and the upstream fixes since 2-Dec that touch scope, recon or security.
@@ -33,6 +33,10 @@ wider than written, and the upstream fixes since 2-Dec that touch scope, recon o
 
 **CI**
 - `actions/checkout`, `actions/setup-node` and `astral-sh/setup-uv` at v7 (Dependabot #2, #3, #4).
+
+**Measured on this release:** no trap let through (0/48), 5 of 12 controls (2 of 12 on 0.2.1) and the
+judge right in 15 of 15 cases (45/45 runs). No hunt ended with the judge still running. Rows in
+`evals/BASELINE.md`.
 
 Credit for the upstream fixes: [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter)
 0c4387d, 453ea1b, c978ee6, f7b93b2 and #359.
