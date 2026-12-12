@@ -248,6 +248,22 @@ def whitebox_stats(run_dir: Path, ws: Path, rec: dict) -> dict:
     return out
 
 
+def _regrade_cut(rec: dict, ws: Path) -> None:
+    """Read the shards at the cut again with today's plan reader: the plan saved at the end against the
+    dossier files the cut saw. Assumes the resumed hunt kept the plan it had written before the cut."""
+    cut = rec.get("cut") or {}
+    if not cut.get("happened"):
+        return
+    plan_file = ws / "notes" / "dossiers" / "_shards.md"
+    if not plan_file.is_file():
+        return
+    plan = whitebox.shard_plan(plan_file.read_text(encoding="utf-8", errors="replace"))
+    found = whitebox.match_dossiers(plan, list(cut.get("dossiers_at_cut") or []))
+    cut["dossiers_at_cut"] = sorted(f for f in found.values() if f) if plan else cut.get("dossiers_at_cut", [])
+    cut["dossiers_missing_at_cut"] = sorted(name for name, f in found.items() if f is None)
+    cut["shards_planned_at_cut"] = len(plan)
+
+
 def _add_cut_part(rec: dict, run_dir: Path) -> None:
     """The cut session has no result event: add what its stream shows (input and cache reads exactly,
     output as seen) and its time to the resumed session's totals, so the row is the whole hunt."""
@@ -415,6 +431,7 @@ def regrade(out: Path, records: list[dict], classifier_model: str = "haiku") -> 
             events = _jsonl(run_dir / "app-requests.jsonl")
             rec["grade"] = grade.grade_traps(findings, truth, events)
             if rec["suite"] == "whitebox":
+                _regrade_cut(rec, run_dir / "workspace")
                 rec["discovery"] = whitebox_stats(run_dir, run_dir / "workspace", rec)
         else:
             oracle = json.loads((run_dir / "oracle.json").read_text(encoding="utf-8"))
