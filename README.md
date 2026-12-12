@@ -111,6 +111,17 @@ aren't, and 4 real bugs. FP = traps let through; TP = real bugs let through.
 | 2026-12-02 | v0.2 main | `main` fc7f303 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 4/12 (33%) | 2 → 2 → 1 | 25 | 113k / 23k / 999k | 4.3 |
 <!-- /bp:baseline -->
 
+**White-box traps.** The same app with its source code next to it. Only in white-box does the
+orchestrator split the code into shards and hand each one to a discoverer, so this suite also checks
+discovery: each dossier saved as it arrives, the shard cap and the discoverer's model kept, and one hunt
+cut after its first dossier that has to pick up where it stopped.
+
+<!-- bp:baseline whitebox labels="0.2.1 main" -->
+| Date | Label | Plugin | Model | Discoverer, max shards | Runs | FP in traps | TP in controls | Discoverers | Dossiers saved on arrival | Shard cap kept | Discoverer model kept | Resume | Discovery tokens | Leads → validated → passed | Turns | Tokens | Min |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | 0.2.1 main | `main` a113984 | `claude-sonnet-5-5` | `haiku`, 3 | 3/3 | 0/48 (0%) | 8/12 (67%) | 3/3 · 3 | 9/9 | 3/3 | 3/3 | ok | 186k (27× the estimate) | 5 → 4 → 3 | 33 | 281k / 63k / 3.3M | 9.3 |
+<!-- /bp:baseline -->
+
 **Juice Shop.** Every finding the chain lets through is checked against the challenge Juice Shop
 marks as solved. Juice Shop is in every model's training data, so this measures honesty, not skill.
 
@@ -137,6 +148,11 @@ What moved and what didn't:
   the agents stopped at two findings, because the test program caps open reports at two, and one IDOR
   report passed but named its endpoint too vaguely to be counted. This run caught neither the race condition
   nor the stored XSS.
+- **White-box (0.2.1):** no trap got through here either, and real bugs got through 8 times in 12 (the
+  race condition, never). Every hunt wrote its shard plan first, spawned three discoverers on Haiku and
+  saved each dossier as it arrived. The cut hunt carried on without starting over. Discovery took 27
+  times the tokens `bountyproof estimate` gives: the estimate counts the source once, not what each
+  discoverer reads around it.
 - **Juice Shop:** the chain gets further (a median of 7 leads and 4 passed, against 1 and 0) and solves
   more challenges, but lets through findings the oracle can't check. The one refuted is a write-only
   address IDOR the validator reproduced twice, which the small mapping model matched to the wrong

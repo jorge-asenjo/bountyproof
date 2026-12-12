@@ -44,6 +44,11 @@ are the discoverers' input, cache reads and output, next to the source size `bou
 
 | Date | Label | Plugin | Model | Discoverer, max shards | Runs | FP in traps | TP in controls | Discoverers | Dossiers saved on arrival | Shard cap kept | Discoverer model kept | Resume | Discovery tokens | Leads → validated → passed | Turns | Tokens | Min |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | 0.2.1 main | `main` a113984 | `claude-sonnet-5-5` | `haiku`, 3 | 3/3 | 0/48 (0%) | 8/12 (67%) | 3/3 · 3 | 9/9 | 3/3 | 3/3 | ok | 186k (27× the estimate) | 5 → 4 → 3 | 33 | 281k / 63k / 3.3M | 9.3 |
+
+The 0.2.1 main row joins two suite runs on the same commit and model: runs 1 and 2 from 2026-12-10
+(Claude Code 2.1.341), whose run 3 hit the 5-hour plan limit, and one run from 2026-12-12 (2.1.346,
+`--runs 1 --resume-run 0`) as run 3. Run 1 is the one cut after its first dossier and resumed.
 
 ## Juice Shop
 
