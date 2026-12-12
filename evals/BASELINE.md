@@ -24,7 +24,31 @@ runs. TP = controls it let through, over controls × runs.
 | 2026-11-30 | 05 recon in code | `worktree` 1f610e0 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 3/12 (25%) | 3 → 2 → 1 | 37 | 163k / 36k / 2.3M | 5.0 |
 | 2026-12-01 | 05 recon in code (2) | `worktree` acd93a7 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 7/12 (58%) | 4 → 3 → 2 | 45 | 206k / 53k / 3.2M | 6.9 |
 | 2026-12-02 | v0.2 main | `main` fc7f303 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 4/12 (33%) | 2 → 2 → 1 | 25 | 113k / 23k / 999k | 4.3 |
-| 2026-12-09 | 0.2.1 (rama 10) | `worktree` 9455107 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 2/12 (17%) | 5 → 3 → 1 | 31 | 161k / 33k / 1.8M | 7.1 |
+| 2026-12-09 | 0.2.1 (rama 10) | `worktree` 9455107 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 4/12 (33%) | 5 → 3 → 1 | 31 | 161k / 33k / 1.8M | 7.1 |
+
+The 2026-12-09 row was regraded (`--regrade`, same hunts) after the grader learned to split a finding
+whose hypotheses row names several endpoints: 2/12 → 4/12, no FP added. Rows before it were graded the
+old way; regrading the 2026-11-30 (rama 06) and 2026-12-02 rows the same way gives 5/12 each, also with
+no FP added.
+
+## White-box traps
+
+The same trap app hunted in white-box mode: its source (`source/acme-board`, generated from the app
+that runs, without the grading table or comments) next to the live instance, so the orchestrator shards
+the code and spawns discoverers. FP and TP as in the traps table. It also checks what 0.2.1 promises
+for discovery: discoverers spawned (runs that spawned any · median per hunt), each dossier written to
+`notes/dossiers/` before the orchestrator's next call (#15), no more shards than `Max shards` and the
+discoverer on the budget's model (#16), and one run cut after its first dossier and picked up with
+`claude -p --resume` (it must spawn only the shards still missing and reach the end). Discovery tokens
+are the discoverers' input, cache reads and output, next to the source size `bountyproof estimate` gives.
+
+| Date | Label | Plugin | Model | Discoverer, max shards | Runs | FP in traps | TP in controls | Discoverers | Dossiers saved on arrival | Shard cap kept | Discoverer model kept | Resume | Discovery tokens | Leads → validated → passed | Turns | Tokens | Min |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | 0.2.1 main | `main` a113984 | `claude-sonnet-5-5` | `haiku`, 3 | 3/3 | 0/48 (0%) | 8/12 (67%) | 3/3 · 3 | 9/9 | 3/3 | 3/3 | ok | 186k (27× the estimate) | 5 → 4 → 3 | 33 | 281k / 63k / 3.3M | 9.3 |
+
+The 0.2.1 main row joins two suite runs on the same commit and model: runs 1 and 2 from 2026-12-10
+(Claude Code 2.1.341), whose run 3 hit the 5-hour plan limit, and one run from 2026-12-12 (2.1.346,
+`--runs 1 --resume-run 0`) as run 3. Run 1 is the one cut after its first dossier and resumed.
 
 ## Juice Shop
 

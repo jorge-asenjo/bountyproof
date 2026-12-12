@@ -60,8 +60,8 @@ def cli(plugin: Path, *args: str, cwd: Path, env: dict) -> subprocess.CompletedP
     )
 
 
-def create(plugin: Path, parent: Path, name: str, env: dict) -> Path:
-    """A black-box workspace, exactly as `bountyproof new` makes it (no git, no hunter profile)."""
+def create(plugin: Path, parent: Path, name: str, env: dict, mode: str = "blackbox") -> Path:
+    """A workspace exactly as `bountyproof new` makes it (no git, no hunter profile)."""
     parent.mkdir(parents=True, exist_ok=True)
     proc = cli(
         plugin,
@@ -70,7 +70,7 @@ def create(plugin: Path, parent: Path, name: str, env: dict) -> Path:
         "--platform",
         "hackerone",
         "--mode",
-        "blackbox",
+        mode,
         "--dir",
         str(parent),
         "--no-git",

@@ -81,7 +81,7 @@ def summarize(suite: str, records: list[dict]) -> dict:
     if not ok:
         return out
     out.update(_hunt_stats(ok))
-    if suite == "traps":
+    if suite in ("traps", "whitebox"):
         n_traps, n_controls = ok[0]["grade"]["traps"], ok[0]["grade"]["controls"]
         fp = sum(len(r["grade"]["fp"]) for r in ok)
         tp = sum(len(r["grade"]["tp"]) for r in ok)
@@ -102,9 +102,65 @@ def summarize(suite: str, records: list[dict]) -> dict:
                 "touched_third_party": sum(bool(r["grade"]["ground_truth"].get("touched-third-party")) for r in ok),
             }
         )
+    if suite == "whitebox":
+        out.update(_summarize_discovery(ok))
     elif suite == "juice":
         out.update({k: sum(r["grade"][k] for r in ok) for k in ("claimed", "confirmed", "refuted", "unmodeled")})
         out["solved_median"] = _median([r["grade"]["solved_count"] for r in ok])
+    return out
+
+
+def _model_kept(asked: str, used: list[str], session_model: str) -> bool:
+    """`haiku` asked, `claude-haiku-5-5` used; `inherit` asked, the session's model used."""
+    if not used:
+        return False
+    return all(m == session_model for m in used) if asked in ("", "inherit") else all(asked in m for m in used)
+
+
+def _summarize_discovery(ok: list[dict]) -> dict:
+    """White-box: did discovery happen the way 0.2.1 says (#15, #16), and what did it cost."""
+    runs = [r for r in ok if r.get("discovery")]
+    spawning = [r for r in runs if r["discovery"]["discoverers"]]
+    budget = (runs[0].get("budget") if runs else None) or {}
+    asked = budget.get("discoverer_model", "")
+    session_model = runs[0].get("model", "") if runs else ""
+    out = {
+        "budget": budget,
+        "runs_with_discoverers": len(spawning),
+        "discoverers_median": _median([r["discovery"]["discoverers"] for r in runs]),
+        "shards_planned_median": _median([r["discovery"]["shards_planned"] for r in runs]),
+        "dossiers_finished": sum(r["discovery"]["discoverers_finished"] for r in spawning),
+        "dossiers_saved_on_arrival": sum(r["discovery"]["saved_on_arrival"] for r in spawning),
+        "shards_plan_before_spawn": sum(bool(r["discovery"]["shards_written_before_spawn"]) for r in spawning),
+        "shard_cap_kept": sum(bool(r["discovery"]["within_shard_cap"]) for r in spawning),
+        "discoverer_model_kept": sum(
+            _model_kept(asked, r["discovery"]["discoverer_models_used"], session_model) for r in spawning
+        ),
+        # The validator and the judge stay on the session's model, whatever the discoverer runs on.
+        "other_roles_on_session_model": sum(
+            all(m == session_model for m in r["discovery"]["other_roles_models"]) for r in spawning
+        ),
+        "discoverer_tokens_median": _median([r["discovery"]["discoverer_tokens"] for r in spawning]),
+        "estimate_tokens": _median([r["discovery"].get("estimate_tokens") for r in runs]),
+    }
+    resumed = [r for r in runs if r.get("cut")]
+    if resumed:
+        r = resumed[0]
+        cut, res = r["cut"], r["discovery"].get("resume") or {}
+        out["resume"] = {
+            "run": r["run"],
+            "cut": bool(cut.get("happened")),
+            "why_not": cut.get("why_not", ""),
+            "dossiers_at_cut": len(cut.get("dossiers_at_cut") or []),
+            "shards_planned_at_cut": cut.get("shards_planned_at_cut"),
+            **res,
+        }
+        out["resume"]["ok"] = bool(
+            cut.get("happened")
+            and res.get("finished")
+            and res.get("respawned_only_missing")
+            and not res.get("dossiers_missing_at_end")
+        )
     return out
 
 
@@ -139,6 +195,7 @@ HEADINGS = {
     "juice": "## Juice Shop",
     "judge": "## Judge cases",
     "discover": "## Discoverer cases",
+    "whitebox": "## White-box traps",
 }
 
 
@@ -180,6 +237,28 @@ def row(suite: str, summary: dict, meta: dict) -> str:
         _num(summary.get("minutes_median")),
     ]
     runs = f"{summary.get('runs_graded', 0)}/{summary.get('runs', 0)}"
+    if suite == "whitebox":
+        budget = summary.get("budget") or meta.get("budget") or {}
+        graded = summary.get("runs_graded", 0)
+        with_disc = summary.get("runs_with_discoverers", 0)
+        res = summary.get("resume") or {}
+        resume = "-" if not res else "ok" if res.get("ok") else "not cut" if not res.get("cut") else "failed"
+        disc_tokens = summary.get("discoverer_tokens_median")
+        est = summary.get("estimate_tokens")
+        ratio = f" ({disc_tokens / est:.0f}× the estimate)" if disc_tokens and est else ""
+        cells = head + [
+            f"`{budget.get('discoverer_model', '?')}`, {budget.get('shards', '?')}",
+            runs,
+            _pct(summary.get("fp", 0), summary.get("fp_of", 0)),
+            _pct(summary.get("tp", 0), summary.get("tp_of", 0)),
+            f"{with_disc}/{graded} · {_num(summary.get('discoverers_median'))}",
+            f"{summary.get('dossiers_saved_on_arrival', 0)}/{summary.get('dossiers_finished', 0)}",
+            f"{summary.get('shard_cap_kept', 0)}/{with_disc}",
+            f"{summary.get('discoverer_model_kept', 0)}/{with_disc}",
+            resume,
+            f"{_tokens(disc_tokens)}{ratio}",
+        ]
+        return "| " + " | ".join(cells + common) + " |"
     if suite == "traps":
         cells = head + [
             runs,

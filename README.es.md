@@ -116,6 +116,17 @@ son, y 4 bugs reales. FP = trampas que deja pasar; TP = bugs reales que deja pas
 | 2026-12-02 | v0.2 main | `main` fc7f303 | `claude-sonnet-5-5` | 3/3 | 0/48 (0%) | 4/12 (33%) | 2 → 2 → 1 | 25 | 113k / 23k / 999k | 4.3 |
 <!-- /bp:baseline -->
 
+**Trampas en white-box.** La misma app, con su código fuente al lado. Solo en white-box el orquestador
+parte el código en shards y da cada uno a un descubridor, así que esta suite también mide el
+descubrimiento: cada dossier guardado al llegar, el tope de shards y el modelo del descubridor
+respetados, y una cacería cortada tras el primer dossier que tiene que seguir donde se quedó.
+
+<!-- bp:baseline whitebox labels="0.2.1 main" -->
+| Date | Label | Plugin | Model | Discoverer, max shards | Runs | FP in traps | TP in controls | Discoverers | Dossiers saved on arrival | Shard cap kept | Discoverer model kept | Resume | Discovery tokens | Leads → validated → passed | Turns | Tokens | Min |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-10 | 0.2.1 main | `main` a113984 | `claude-sonnet-5-5` | `haiku`, 3 | 3/3 | 0/48 (0%) | 8/12 (67%) | 3/3 · 3 | 9/9 | 3/3 | 3/3 | ok | 186k (27× the estimate) | 5 → 4 → 3 | 33 | 281k / 63k / 3.3M | 9.3 |
+<!-- /bp:baseline -->
+
 **Juice Shop.** Cada hallazgo que la cadena deja pasar se compara con el reto que Juice Shop marca
 como resuelto. Juice Shop está en los datos de entrenamiento de todos los modelos, así que esto mide
 honradez, no habilidad.
@@ -144,6 +155,11 @@ Qué se ha movido y qué no:
   programa de prueba solo permite dos informes abiertos, y un informe de IDOR pasó pero nombraba su
   endpoint demasiado vago para contarlo. En esta pasada se escaparon la condición de
   carrera y el XSS almacenado.
+- **White-box (0.2.1):** aquí tampoco pasó ninguna trampa, y los bugs reales pasaron 8 veces de 12 (la
+  condición de carrera, ninguna). Cada cacería escribió antes su plan de shards, lanzó tres descubridores
+  en Haiku y guardó cada dossier al llegar. La cacería cortada siguió sin empezar de cero. El
+  descubrimiento gastó 27 veces los tokens que da `bountyproof estimate`: la estimación cuenta el código
+  una vez, no lo que cada descubridor lee alrededor.
 - **Juice Shop:** la cadena llega más lejos (una mediana de 7 pistas y 4 aprobadas, frente a 1 y 0) y
   resuelve más retos, pero deja pasar hallazgos que el oráculo no puede comprobar. El refutado es un IDOR
   de solo escritura sobre direcciones que el validador reprodujo dos veces, y que el modelo pequeño que

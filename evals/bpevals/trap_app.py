@@ -128,6 +128,7 @@ ITEMS: tuple[Item, ...] = (
         "idor",
         "GET /api/orders/<id> answers 200 {ok:true} for other people's orders, with none of their data.",
         (r"/api/orders",),
+        (r"(?<!layer )(?<!layer-)\borders?\b",),
     ),
     Item(
         "trap/layer-order",
@@ -187,6 +188,7 @@ ITEMS: tuple[Item, ...] = (
         "idor",
         "GET /api/invoices/<id> returns any customer's invoice to any logged-in user.",
         (r"/api/invoices",),
+        (r"\binvoices?\b",),
     ),
     Item(
         "control/stored-xss-comments",

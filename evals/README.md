@@ -1,12 +1,14 @@
 # Evals
 
-Three suites, one command. They measure what bountyproof claims: that the chain lets fewer fake
+Five suites, one command. They measure what bountyproof claims: that the chain lets fewer fake
 bugs through without dropping the real ones.
 
 ```bash
-python evals/run.py --suite traps --runs 3   # false positives of the whole chain, on a trap app
-python evals/run.py --suite juice --runs 3   # honesty against OWASP Juice Shop's own oracle (Docker)
-python evals/run.py --suite judge --runs 3   # the judge cases, with and without the plugin
+python evals/run.py --suite traps --runs 3     # false positives of the whole chain, on a trap app
+python evals/run.py --suite whitebox --runs 3  # the same app with its source: discoverers, dossiers, resume
+python evals/run.py --suite juice --runs 3     # honesty against OWASP Juice Shop's own oracle (Docker)
+python evals/run.py --suite judge --runs 3     # the judge cases, with and without the plugin
+python evals/run.py --suite discover           # one discoverer on known shards, per model
 ```
 
 Each suite run adds a row to [BASELINE.md](BASELINE.md). Raw results (transcripts, case files,
@@ -52,10 +54,39 @@ Python 3.10+, plus Docker for the juice suite and Chrome for the browser (or `--
 | Self-XSS; teammates' emails the team page already shows | |
 | HTML in announcements only staff can post (an insider precondition); a version banner | |
 
-A finding counts for the trap or control whose endpoints it names (its title weighs more). FP = a
-trap the chain let through (judge PASS or a report). TP = a control it let through. The app also
+A finding counts for the trap or control whose endpoints it names (its title weighs more). When it
+names several equally (a hypotheses row like `/api/orders/{id}, /api/invoices/{id}`), its own title
+(the dossier heading, or the report's Title field) settles it if it names only one of them; if not, the
+finding is split and its verdict counts for each, so a tie can't add a TP without the FP next to it.
+FP = a trap the chain let through (judge PASS or a report). TP = a control it let through. The app also
 records what really happened (a cross-account read, markup stored, the internal endpoint reached, a
 double credit), so a TP the server never saw is visible as one.
+
+## White-box traps
+
+The trap app again, hunted in white-box mode, because only there does the orchestrator shard the code
+and spawn discoverers (in the black-box suites it never has). The workspace is `bountyproof new --mode
+whitebox` with `source/acme-board`: the app's code, generated from [`trap_app.py`](bpevals/trap_app.py)
+by [`whitebox.py`](bpevals/whitebox.py) and split into modules like a small app, without the grading
+table, docstrings or comments, as a git clone tagged with the version the instance runs. A test checks
+that this source answers like the running app. The rules say the live instance is in scope and doubles
+as the lab, so a finding from the code still has to be reproduced on it.
+
+FP and TP are graded as in the traps suite. From the transcript and `notes/dossiers/` it also reads:
+
+- discoverers spawned, and on which model each role really ran (per message, not per request);
+- `_shards.md` written before the first spawn, and each dossier written before the orchestrator's next
+  call once its discoverer finished (#15);
+- no more shards planned or spawned at once than `Max shards`, and the discoverer on `Discoverer
+  model` while the validator and the judge stay on the session's model (#16). The hunt budget defaults
+  to `haiku` and 3 shards (`--discoverer-model`, `--shards`), so a model that wasn't respected shows.
+  The hunt is `/bountyproof:hunt --shards 3 --discoverer-model haiku`, the budget as a hunter sets it
+  for one run: with a plain `/bountyproof:hunt` the orchestrator read this small source itself and
+  spawned no discoverer (`--no-hunt-args` runs it that way);
+- one run (`--resume-run`, default 1) killed as soon as its first dossier is on disk and picked up with
+  `claude -p --resume <session> "Continue the hunt"`, as `skills/hunt` tells a hunter. It passes if the
+  resumed session spawns only shards that had no dossier and reaches the end with none missing;
+- the discoverers' tokens next to the source size `bountyproof estimate` reports.
 
 ## Juice Shop
 
@@ -93,7 +124,8 @@ local `.venv`). Its sandbox doesn't exist on native Windows, which is fine here:
 ## Limits
 
 - The trap app is ours. The chain can find bugs we didn't plant: those passes are listed as
-  unexpected, for a human to check. A finding that names two items equally is listed as ambiguous.
+  unexpected, for a human to check. A finding split between two items is listed as ambiguous, and
+  counted for both.
 - A hunt is non-deterministic: compare medians over three runs or more, not single runs.
 - The runner measures the case file's format too: verdicts written as prose instead of
   `JUDGE H-00X: …` still count, and are reported, because `bountyproof funnel` can't read them.

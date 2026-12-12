@@ -4,6 +4,7 @@
     python evals/run.py --suite juice --runs 3     # honesty against the Juice Shop oracle (needs Docker)
     python evals/run.py --suite judge --runs 3     # the judge cases, with and without the plugin
     python evals/run.py --suite discover --discoverer-model sonnet   # one discoverer on known shards
+    python evals/run.py --suite whitebox --runs 3  # the trap app with its source: discoverers, dossiers, resume
 
 Every hunt is `/bountyproof:hunt` run unsupervised by `claude -p` on your Claude subscription (never an
 API key), with the model fixed and recorded. Raw results go to evals/results/<suite>/<timestamp>/
@@ -27,12 +28,13 @@ from bpevals import juice, report, suites, trap_app, workspace  # noqa: E402
 
 EVALS = Path(__file__).resolve().parent
 DEFAULT_MODEL = "claude-sonnet-5-5"
-ALIASES = {"trampas": "traps", "juez": "judge"}
+ALIASES = {"trampas": "traps", "juez": "judge", "white-box": "whitebox"}
 DEFAULTS = {  # max turns, timeout per run (s), port
     "traps": (400, 5400, trap_app.DEFAULT_PORT),
     "juice": (400, 9000, juice.DEFAULT_PORT),
     "judge": (0, 7200, 0),
     "discover": (0, 3600, 0),
+    "whitebox": (400, 7200, trap_app.DEFAULT_PORT + 50),
 }
 
 
@@ -58,7 +60,20 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--discoverer-model",
         default="",
-        help="discover suite: the discoverer's model (default: what agents/discoverer.md says)",
+        help="discover suite: the discoverer's model (default: what agents/discoverer.md says); "
+        "whitebox: `Discoverer model` in the hunt budget (default haiku, so the per-role model is visible)",
+    )
+    p.add_argument("--shards", type=int, default=3, help="whitebox: `Max shards` in the hunt budget (default 3)")
+    p.add_argument(
+        "--no-hunt-args",
+        action="store_true",
+        help="whitebox: plain /bountyproof:hunt (the budget only in STRATEGY.md, not as arguments)",
+    )
+    p.add_argument(
+        "--resume-run",
+        type=int,
+        default=1,
+        help="whitebox: the run cut after its first dossier and resumed with --resume (default 1; 0 = none)",
     )
     p.add_argument("--label", default="", help="short note for the BASELINE.md row, e.g. 'main baseline'")
     p.add_argument("--keep", action="store_true", help="keep the temporary workspaces")
@@ -117,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
             judge_arms=args.arms,
             judge_cases=args.cases or f"{'discover' if args.suite == 'discover' else 'judge'}-*",
             discoverer_model=args.discoverer_model,
+            shards=args.shards,
+            resume_run=args.resume_run,
+            hunt_args=not args.no_hunt_args,
             plugin_info=info,
         )
         print(f"== {args.suite}: {args.runs} run(s), model {args.model}, plugin {info['ref']} {info['commit'][:7]}")
@@ -124,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.suite in ("judge", "discover"):
             records = suites.judge_suite(cfg, plugin)
         else:
-            fn = suites.traps_run if args.suite == "traps" else suites.juice_run
+            fn = {"traps": suites.traps_run, "juice": suites.juice_run, "whitebox": suites.whitebox_run}[args.suite]
             records = suites.run_hunts(cfg, plugin, fn)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -144,6 +162,7 @@ def _finish(args, records: list[dict], out: Path, info: dict) -> int:
         "plugin": info,
         "model": records[0].get("model", args.model) if records else args.model,
         "discoverer_model": (records[0].get("discoverer_model") if records else "") or args.discoverer_model,
+        "budget": (records[0].get("budget") if records else None) or {},
     }
     line = report.row(args.suite, summary, meta)
     print("\n" + line)
