@@ -217,6 +217,76 @@ def test_discovery_reads_spawns_models_tokens_and_when_dossiers_were_saved(tmp_p
     assert whitebox.tokens_total(stats, "discoverer") == 2270
 
 
+def test_plan_written_after_cd_notes_counts_as_written_before_spawn():
+    # 12-dic: `cd notes; cat > dossiers/_shards.md`, then the spawns. The path has no `notes/`.
+    plan = "cd notes; bountyproof estimate --help\ncat > dossiers/_shards.md <<'E'\n1. core: server.py\nE"
+    events = [
+        _assistant([_tool("Bash", "b0", command=plan)], "m0"),
+        _assistant([_spawn("d1", "core")], "m1"),
+    ]
+    assert whitebox.discovery(json.dumps(e) for e in events)["shards_written_before_spawn"] is True
+
+
+@pytest.mark.parametrize(
+    ("plan", "files", "names", "missing", "other"),
+    [
+        (  # 12-dic: "+" in the names, and files named shardN-<part of the name>
+            "# Shards (3, haiku)\n1. core: server.py, util.py\n2. account+billing+integrations: views/account.py\n"
+            "3. board+pages+public: views/board.py\n",
+            ["shard1-core", "shard2-account-billing", "shard3-board-pages"],
+            ["core", "account+billing+integrations", "board+pages+public"],
+            [],
+            [],
+        ),
+        (  # 10-dic: numbered by file list, no name at all
+            "# Shard plan\n1. server.py, config.py — routing, session\n2. views/account.py — customer data\n"
+            "3. views/board.py — team board\n",
+            ["shard1-core", "shard2-customer-data"],
+            ["server.py, config.py", "views/account.py", "views/board.py"],
+            ["views/board.py"],
+            [],
+        ),
+        (  # 10-dic: "S1 words/with/slashes:" and files S1-<word>; sub-items list files, not shards
+            "- S1 authn/session/account: server.py\n  - util.py: helpers\n- S2 authz / object access (IDOR): x\n"
+            "- S3 integrations/injection: y\n",
+            ["S1-authn-session", "S3-injection", "C-1-validation"],
+            ["S1 authn/session/account", "S2 authz / object access (IDOR)", "S3 integrations/injection"],
+            ["S2 authz / object access (IDOR)"],
+            ["C-1-validation"],
+        ),
+        (  # names match the files by a shared word, in any order
+            "- **authz-objects** — ownership\n- `rendering`: XSS\n- fetcher and state: SSRF\n",
+            ["fetcher-state", "authz-objects"],
+            ["authz-objects", "rendering", "fetcher and state"],
+            ["rendering"],
+            [],
+        ),
+    ],
+)
+def test_shard_plan_and_dossier_files_whatever_the_names(tmp_path, plan, files, names, missing, other):
+    folder = tmp_path / "notes" / "dossiers"
+    folder.mkdir(parents=True)
+    (folder / "_shards.md").write_text(plan, encoding="utf-8")
+    for f in files:
+        (folder / f"{f}.md").write_text("x", encoding="utf-8")
+    disk = whitebox.dossiers_on_disk(tmp_path)
+    assert disk["shard_slugs"] == names and disk["shards_planned"] == len(names)
+    assert disk["dossiers_missing"] == sorted(missing) and disk["other_files"] == other
+    assert sorted(disk["dossier_files"]) == sorted(f for f in files if f not in other)
+
+
+def test_regrade_reads_the_cut_again_with_the_plan_on_disk(tmp_path):
+    folder = tmp_path / "notes" / "dossiers"
+    folder.mkdir(parents=True)
+    (folder / "_shards.md").write_text("1. core: a\n2. billing: b\n3. board: c\n", encoding="utf-8")
+    rec = {"cut": {"happened": True, "dossiers_at_cut": ["shard1-core"], "dossiers_missing_at_cut": [],
+                   "shards_planned_at_cut": 0}}  # fmt: skip
+    suites._regrade_cut(rec, tmp_path)
+    assert rec["cut"]["dossiers_at_cut"] == ["shard1-core"]
+    assert rec["cut"]["dossiers_missing_at_cut"] == ["billing", "board"]
+    assert rec["cut"]["shards_planned_at_cut"] == 3
+
+
 def test_discovery_without_discoverers():
     stats = whitebox.discovery([json.dumps(_assistant([_tool("Read", "r", file_path="x")], "m"))])
     assert stats["discoverers"] == 0 and stats["shards_written_before_spawn"] is None

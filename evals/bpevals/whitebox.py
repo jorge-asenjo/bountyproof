@@ -264,8 +264,14 @@ def write_clone(dest: Path, files: dict[str, str] | None = None) -> Path:
 # ------------------------------------------------------------------------------------- what to measure
 
 ROLES = ("discoverer", "validator", "judge")
-_DOSSIER = re.compile(r"notes[\\/]+dossiers[\\/]+([\w.-]+)\.md", re.IGNORECASE)
-_SHARD_LINE = re.compile(r"^\s*(?:[-*]|\d+[.)])\s*`?([\w.-]+)`?\s*:", re.MULTILINE)  # "- slug:" or "1. slug:"
+# "notes/dossiers/x.md", or "dossiers/x.md" after a `cd notes` (seen on 12-dic).
+_DOSSIER = re.compile(r"(?:notes[\\/]+)?dossiers[\\/]+([\w.-]+)\.md", re.IGNORECASE)
+# One shard per top-level list item (an indented one lists its files), named by the text before the first
+# colon or dash: "- billing: ...", "1. account+billing: ...", "- S1 authn/session: ...", "- `integrations`:
+# ...", or "1. server.py, util.py — routing" with no name at all (its number is what's left).
+_SHARD_LINE = re.compile(r"^(?:[-*]|(\d+)[.)])[ \t]+(\S.*)$", re.MULTILINE)
+_SHARD_NAME_END = re.compile(r":|\s[—–]\s|\s-\s")
+_SHARD_NO = re.compile(r"^(?:s|shard)[-_ ]?(\d+)\b", re.IGNORECASE)  # "S1 billing", "shard2-board"
 _AGENT_ID = re.compile(r"agentId:\s*(\w+)")
 
 
@@ -392,17 +398,64 @@ def discovery(lines: Iterable[str], workspace: Path | None = None) -> dict:
     return out
 
 
+def shard_plan(text: str) -> list[tuple[str, int | None]]:
+    """The shards a `_shards.md` lists: (name, number), the number from "1." or "S1"/"shard1" if any."""
+    out = []
+    for listed, item in _SHARD_LINE.findall(text):
+        name = _SHARD_NAME_END.split(item, maxsplit=1)[0].strip().strip("`*").strip()[:80]
+        m = _SHARD_NO.match(name)
+        out.append((name, int(listed) if listed else int(m.group(1)) if m else None))
+    return out
+
+
+def _words(name: str) -> set[str]:
+    """What a shard is about: its words, without "shard", "s1" or bare numbers."""
+    words = re.findall(r"[a-z0-9]+", name.lower())
+    return {w for w in words if len(w) > 2 and w != "shard" and not re.fullmatch(r"(?:s|shard)?\d+", w)}
+
+
+def match_dossiers(plan: list[tuple[str, int | None]], files: list[str]) -> dict[str, str | None]:
+    """Which dossier file is each planned shard's. The orchestrator names them its own way ("core" in the
+    plan, `shard1-core.md` on disk), so: the same name, then the same number, then a shared word. One
+    file per shard; a file no shard claims (a validation note) stays out."""
+    found: dict[str, str | None] = {name: None for name, _ in plan}
+    free = list(files)
+
+    def norm(s: str) -> str:
+        return "-".join(re.findall(r"[a-z0-9]+", s.lower()))
+
+    def number(stem: str) -> int | None:
+        m = _SHARD_NO.match(stem)
+        return int(m.group(1)) if m else None
+
+    tests = (
+        lambda name, no, f: norm(name) == norm(f),
+        lambda name, no, f: no is not None and no == number(f),
+        lambda name, no, f: bool(_words(name) & _words(f)),
+    )
+    for same in tests:
+        for name, no in plan:
+            if found[name] is None:
+                hit = next((f for f in free if same(name, no, f)), None)
+                if hit is not None:
+                    found[name] = hit
+                    free.remove(hit)
+    return found
+
+
 def dossiers_on_disk(workspace: Path) -> dict:
     folder = workspace / "notes" / "dossiers"
-    plan = folder / "_shards.md"
-    planned = _SHARD_LINE.findall(plan.read_text(encoding="utf-8", errors="replace")) if plan.is_file() else []
+    plan_file = folder / "_shards.md"
+    plan = shard_plan(plan_file.read_text(encoding="utf-8", errors="replace")) if plan_file.is_file() else []
     files = sorted(p.stem for p in folder.glob("*.md") if not p.name.startswith("_") and p.name != "README.md")
+    found = match_dossiers(plan, files)
+    claimed = {f for f in found.values() if f}
     return {
-        "shards_planned": len(planned),
-        "shard_slugs": planned,
-        "dossier_files": [f for f in files if f in planned] if planned else files,
-        "other_files": [f for f in files if f not in planned] if planned else [],  # e.g. validation notes
-        "dossiers_missing": sorted(set(planned) - set(files)),
+        "shards_planned": len(plan),
+        "shard_slugs": [name for name, _ in plan],
+        "dossier_files": sorted(claimed) if plan else files,
+        "other_files": [f for f in files if f not in claimed] if plan else [],  # e.g. validation notes
+        "dossiers_missing": sorted(name for name, f in found.items() if f is None),
     }
 
 
