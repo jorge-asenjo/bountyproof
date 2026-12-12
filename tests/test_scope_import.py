@@ -80,6 +80,15 @@ def imported(ws, record=H1_RECORD, platform="hackerone", confirm=True):
         ("staging.example.com", "other", "out", ["staging.example.com"]),  # untyped, still denied
         ("billing.example.com - legacy billing", "other", "out", ["billing.example.com"]),  # their #235
         ("**vpn.example.com**", "", "out", ["vpn.example.com"]),  # emphasis, their #235
+        # an exclusion written in markdown is still denied (their f7b93b2)
+        ("[admin.example.com](https://admin.example.com)", "", "out", ["admin.example.com"]),
+        ("[old.example.com](https://new.example.com/)", "", "out", ["old.example.com", "new.example.com"]),
+        ("<admin.example.com>", "", "out", ["admin.example.com"]),
+        ("~~*.legacy.example.com~~", "", "out", ["*.legacy.example.com"]),
+        ("(admin.example.com)", "", "out", ["admin.example.com"]),
+        ("//admin.example.com", "", "out", ["admin.example.com"]),
+        ("https:/admin.example.com", "", "out", ["admin.example.com"]),
+        ("**[admin.example.com](https://admin.example.com)**", "", "out", ["admin.example.com"]),
     ],
 )
 def test_assets_that_become_rules(raw, typ, side, rules):
@@ -109,6 +118,11 @@ def test_ambiguous_assets_go_to_review_never_to_rules(raw, typ):
     e = si.classify(raw, typ, "in")
     assert (e.status, e.rules) == ("review", []), e
     assert e.reason
+
+
+@pytest.mark.parametrize("raw", ["<admin.example.com>", "[admin.example.com](https://admin.example.com)"])
+def test_markdown_is_unwrapped_only_on_the_excluded_side(raw):
+    assert si.classify(raw, "URL", "in").status == "review"
 
 
 def test_a_path_limited_asset_suggests_its_host_and_an_excluded_path_is_listed():
@@ -195,6 +209,21 @@ Rewards
 """
 
 
+@pytest.mark.parametrize("platform", ["hackerone", "bugcrowd", "intigriti", "yeswehack"])
+@pytest.mark.parametrize(
+    "rec",
+    [
+        {"handle": "acme", "targets": {"in_scope": "app.example.com", "out_of_scope": []}},
+        {"handle": "acme", "targets": {"in_scope": [], "out_of_scope": "admin.example.com"}},
+        {"handle": "acme", "targets": {"in_scope": ["app.example.com"]}},
+        {"handle": "acme", "targets": "app.example.com"},
+    ],
+)
+def test_a_malformed_record_is_a_clear_error_not_a_crash(platform, rec):
+    with pytest.raises(si.ScopeImportError, match="malformed"):
+        si.program_from_record(platform, rec)
+
+
 def test_pasted_text_in_either_column_order():
     p = si.program_from_text(TEXT, name="acme")
     assert p.rules("in") == ["*.example.com", "192.0.2.0/28"]
@@ -269,6 +298,24 @@ def test_reimport_refreshes_imported_rules_and_keeps_the_hand_written_ones(make_
     assert second.scope["inScope"] == ["app.example.com", "manual.example.com"]
     assert second.scope["outOfScope"] == ["manual-oos.example.com"]
     assert second.scope["needsReview"] == []
+
+
+def test_a_hand_written_path_row_moves_to_review_on_import():
+    """`admin.example.com/api/*` in inScope would let the whole host through: the guard sees no paths."""
+    res = si.apply({"inScope": ["manual.example.com", "admin.example.com/api/*"]}, program())
+    assert "admin.example.com/api/*" not in res.scope["inScope"]
+    assert "manual.example.com" in res.scope["inScope"]
+    row = next(r for r in res.scope["needsReview"] if r["asset"] == "admin.example.com/api/*")
+    assert row["side"] == "in" and row["suggest"] == "admin.example.com"
+    assert "guard checks hosts, not paths" in row["why"]
+    assert scope.compile_scope(res.scope).errors == []  # the imported scope.json is valid again
+
+
+def test_confirm_refuses_a_path_limited_in_scope_row(make_ws, monkeypatch, capsys):
+    ws = make_ws(inScope=["app.example.com", "admin.example.com/api/*"])
+    code, out, _ = run(["scope", "confirm", "--yes"], monkeypatch, ws, capsys)
+    assert code == 1 and "admin.example.com/api/*" in out and "not paths" in out
+    assert not scope.is_confirmed(scope.load(ws / "notes" / "scope.json"))
 
 
 def test_a_hand_rule_the_program_excludes_is_reported():

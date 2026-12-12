@@ -408,3 +408,22 @@ def test_get_program_scope_warns_when_assets_are_missing():
     with patch.object(h1.urllib.request, "urlopen", Recorder(_scope_page([_asset("app.target.example")], 34))):
         out = h1.get_program_scope({"program": "acme"})
     assert out["scope_returned"] == 1 and "Only 1 of 34" in out["warning"]
+
+
+def test_get_program_scope_stops_on_a_stalled_cursor_and_counts_each_asset_once():
+    # The same page again and again (a cursor that never advances): before, 20 copies of 2 assets made
+    # scope_returned 40 >= total 3, and the warning about the missing out-of-scope rule never showed.
+    page = _scope_page([_asset("a.target.example"), _asset("b.target.example")], 3, cursor="c1")
+    rec = Recorder(*[page] * 5)
+    with patch.object(h1.urllib.request, "urlopen", rec):
+        out = h1.get_program_scope({"program": "acme"})
+    assert len(rec.requests) == 2
+    assert out["scope_returned"] == 2 and out["scope_truncated"] is True
+    assert "Only 2 of 3" in out["warning"] and "stopped advancing" in out["warning"]
+
+
+def test_get_program_scope_warns_at_the_page_limit():
+    pages = [_scope_page([_asset(f"a{i}.target.example")], 1, cursor=f"c{i}") for i in range(h1.SCOPE_MAX_PAGES)]
+    with patch.object(h1.urllib.request, "urlopen", Recorder(*pages)):
+        out = h1.get_program_scope({"program": "acme"})
+    assert out["scope_truncated"] is True and "page limit" in out["warning"]

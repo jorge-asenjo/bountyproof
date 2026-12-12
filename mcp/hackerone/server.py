@@ -284,9 +284,11 @@ def get_program_scope(args: dict) -> dict:
     handle = _handle(args)
     include_policy = bool(args.get("include_policy", True))
     nodes: list[dict] = []
+    seen: set[str] = set()
     team: dict = {}
     total = None
     after = ""
+    cut = ""  # why paging stopped before the last page
     for page in range(SCOPE_MAX_PAGES):
         # Follow the cursor: a program with more than 100 assets lists its out-of-scope rules last.
         cursor = f', after: "{_escape(after)}"' if after else ""
@@ -303,11 +305,23 @@ def get_program_scope(args: dict) -> dict:
         team = team or got
         scopes = got.get("structured_scopes") or {}
         total = scopes.get("total_count", total)
-        nodes += scopes.get("nodes") or []
+        for node in scopes.get("nodes") or []:
+            # A retried or repeated page must not count twice: duplicates would hide missing assets
+            # behind a scope_returned that reaches the total (Claude-BugHunter #359).
+            key = json.dumps(node, sort_keys=True)
+            if key not in seen:
+                seen.add(key)
+                nodes.append(node)
         info = scopes.get("pageInfo") or {}
-        after = info.get("endCursor") or ""
-        if not info.get("hasNextPage") or not after:
+        nxt = info.get("endCursor") or ""
+        if not info.get("hasNextPage") or not nxt:
             break
+        if nxt == after:
+            cut = "the cursor stopped advancing"
+            break
+        after = nxt
+    else:
+        cut = f"the {SCOPE_MAX_PAGES}-page limit"
     result = {
         "program": team.get("handle"),
         "name": team.get("name"),
@@ -317,10 +331,12 @@ def get_program_scope(args: dict) -> dict:
         "out_of_scope": [s for s in nodes if not s.get("eligible_for_submission")],
         "note": UNTRUSTED + " notes/scope.json, which the human confirmed, is what the scope guard enforces.",
     }
-    if isinstance(total, int) and len(nodes) < total:
+    if (isinstance(total, int) and len(nodes) < total) or cut:
+        short = isinstance(total, int) and len(nodes) < total
+        got = f"Only {len(nodes)} of {total} assets came back" if short else "Not every asset may have come back"
+        result["scope_truncated"] = True
         result["warning"] = (
-            f"Only {len(nodes)} of {total} assets came back. Don't treat an asset missing here as in scope: "
-            "read the program page."
+            f"{got}{f' ({cut})' if cut else ''}. Don't treat an asset missing here as in scope: read the program page."
         )
     if include_policy:
         result["policy"] = team.get("policy")

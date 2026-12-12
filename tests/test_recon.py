@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from conftest import needs_node
 from recon_site import FAKE_AWS_KEY, Site
 
 from bountyproof import cli, recon, recon_map, scope
@@ -214,7 +215,7 @@ def test_first_request_passes_the_guard_rules(ws, site):
     _, items, _, _ = _run(ws, site)
     for i in items:
         cmd = recon.first_request(i, "Mozilla/5.0 (compatible; bountyproof) bp-test", {"X-Bug-Bounty": "tester"})
-        assert cmd.startswith("curl -sS -i -A ") and "bp-test" in cmd and "X-Bug-Bounty: tester" in cmd
+        assert cmd.startswith("curl -sS -i -g -A ") and "bp-test" in cmd and "X-Bug-Bounty: tester" in cmd
         assert " -X " not in cmd and " -d " not in cmd and " -L" not in cmd
 
 
@@ -445,6 +446,20 @@ def test_openid_configuration_endpoints_go_through_the_scope(ws, site):
     urls = {url for _, url in rec.items}
     assert site.base + "/authorize" in urls and not any("partner" in u for u in urls)
     assert "idp.partner.example" in rec.result.out_of_scope
+
+
+@needs_node
+def test_first_request_keeps_brackets_literal_and_the_guard_reads_it(make_ws):
+    # their 0c4387d: without -g, ?filter[name]=1 is a curl glob (rc 3, or a fan-out the guard never saw)
+    ws = make_ws(inScope=["app.example.com"], uaTag="bp-test", requireConfirm=False)
+    item = recon.Item("GET", "https://app.example.com/api/items")
+    item.params["filter[name]"] = "query"
+    cmd = recon.first_request(item, "Mozilla/5.0 bp-test", {})
+    argv = shlex.split(cmd)
+    assert "-g" in argv and argv[-2:] == ["--", "https://app.example.com/api/items?filter[name]=1"]
+    assert scope.check(ws, cmd).decision == "allow"
+    other = recon.first_request(recon.Item("GET", "https://evil.example.org/x"), "Mozilla/5.0 bp-test", {})
+    assert scope.check(ws, other).decision == "deny"
 
 
 def test_first_request_quotes_shell_metacharacters_from_the_site():

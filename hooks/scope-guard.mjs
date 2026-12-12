@@ -287,6 +287,14 @@ function wildRule(s, side) {
   return { rule: { kind: 'glob', pattern: s } };
 }
 
+// An in-scope entry limited to a path (admin.example.com/api/*) would let the whole host through: the
+// guard sees hosts, not paths. It can't be enforced as written, so it closes the guard (decision of the
+// 02: in doubt, deny). Only a path that means the whole host is read as the host.
+const WHOLE_HOST_PATHS = ['', '/', '/*', '/**'];
+const PATH_ONLY =
+  'only a path of this host is in scope, and the guard checks hosts, not paths: ' +
+  'put the bare host in inScope if the program allows testing all of it';
+
 /** One scope.json entry → the rule the guard enforces, or why it can't be enforced exactly. */
 export function canonRule(rule, side = 'in') {
   if (typeof rule !== 'string') return { problem: 'not a string' };
@@ -298,7 +306,15 @@ export function canonRule(rule, side = 'in') {
   const cidr = /^((?:\d{1,3}\.){3}\d{1,3}|[0-9a-f]*:[0-9a-f:.]*)\/(\d{1,3})$/.exec(s);
   if (cidr) return cidrRule(cidr[1], Number(cidr[2]));
   const cut = s.search(/[/?#]/);
-  if (cut >= 0) s = s.slice(0, cut); // scope is per host: a path can't be enforced, the host is
+  if (cut >= 0 && /^\/[0-9]/.test(s.slice(cut)) && /^(?:[0-9.]+|\[?[0-9a-f]*:[0-9a-f:.]*\]?)$/.test(s.slice(0, cut))) {
+    // 10.0.0.0/16,corp or [2001:db8::]/32: a CIDR the regex above refused. Cut at the /, it would
+    // shrink a range to one address (an exclusion that fails open).
+    return { problem: 'not a valid CIDR (a note glued after the prefix length, or brackets?)' };
+  }
+  if (cut >= 0) {
+    if (side === 'in' && !WHOLE_HOST_PATHS.includes(s.slice(cut).split('#')[0])) return { problem: PATH_ONLY };
+    s = s.slice(0, cut); // scope is per host: a path can't be enforced, the host is
+  }
   const at = s.split('@');
   if (at.length > 2) return { problem: 'more than one @' };
   s = at[at.length - 1];

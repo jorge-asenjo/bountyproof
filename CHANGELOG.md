@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.2.2 (2026-12-10)
+
+Loose ends from 0.2.1: a headless hunt that ended before the judge did, scope rows the guard read
+wider than written, and the upstream fixes since 2-Dec that touch scope, recon or security.
+
+**Hunting**
+- A headless hunt waits for the judge. `claude -p` stops background agents 10 minutes after the last
+  turn; on a trap run the judge took 24, and the hunt ended without its verdicts. New workspaces set
+  `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` in `.claude/settings.json`, and the hunt spawns the judge in
+  the foreground and waits for a verdict on every finding it sent. Existing workspaces: add the same
+  `env` entry to their `.claude/settings.json`.
+
+**Scope**
+- An in-scope row limited to a path (`admin.example.com/api/*`) is no longer read as the whole host.
+  The guard sees hosts, not paths, so the hook and the CLI refuse it like any rule they can't enforce,
+  and a re-import moves a hand-written row like that to `needsReview` with the bare host suggested.
+  `/`, `/*` and `/**` still mean the whole host.
+- A CIDR with a note glued on (`10.0.0.0/16,corp`, `203.0.113.0/24(staging)`) or a bracketed IPv6
+  CIDR was read as its first address, so an exclusion meant for a range denied one IP. It is now
+  refused.
+- `scope import`: an exclusion written in markdown (`[host](url)`, `<host>`, `~~host~~`, `(host)`,
+  `//host`) becomes a deny rule instead of waiting in `needsReview`. A malformed program record is a
+  one-line error, not a traceback.
+- The HackerOne MCP counts each scope asset once and stops on a cursor that doesn't advance. Repeated
+  pages used to push `scope_returned` up to the total and hide the warning about missing assets. It
+  now reports `scope_truncated`.
+
+**Recon**
+- The first curl for each endpoint carries `-g` and puts the URL after `--`, so `?filter[name]=1` is
+  sent as written instead of being expanded by curl.
+
+**CI**
+- `actions/checkout`, `actions/setup-node` and `astral-sh/setup-uv` at v7 (Dependabot #2, #3, #4).
+
+**Measured on this release:** no trap let through (0/48), 5 of 12 controls (2 of 12 on 0.2.1) and the
+judge right in 15 of 15 cases (45/45 runs). No hunt ended with the judge still running. Rows in
+`evals/BASELINE.md`.
+
+Credit for the upstream fixes: [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter)
+0c4387d, 453ea1b, c978ee6, f7b93b2 and #359.
+
 ## 0.2.1 (2026-12-09)
 
 What the first real hunt taught. On a real white-box program the judge stopped every lead that
